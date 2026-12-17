@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Claude files
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+.dev/
