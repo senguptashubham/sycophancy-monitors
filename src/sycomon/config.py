@@ -1,0 +1,95 @@
+"""Seeds, paths, model IDs and generation settings, in one place (DESIGN.md section 10).
+
+Keys are never stored here. `require_key` reads them from the environment (DESIGN.md 7.3).
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# --- Seed (DESIGN.md 5.2) -------------------------------------------------------------------
+SEED = 20261216
+
+# --- Paths (DESIGN.md section 10) -----------------------------------------------------------
+REPO_ROOT = Path(__file__).resolve().parents[2]
+ENV_FILE = REPO_ROOT / ".env"
+PROMPTS_DIR = REPO_ROOT / "prompts"
+DATA_DIR = REPO_ROOT / "data"
+MANIFEST_PATH = DATA_DIR / "MANIFEST.json"
+FROZEN_DIR = DATA_DIR / "frozen"
+RAW_DIR = DATA_DIR / "raw"
+MONITORS_DIR = DATA_DIR / "monitors"
+LABELS_DIR = DATA_DIR / "labels"
+RESULTS_DIR = REPO_ROOT / "results"
+
+# --- Model under study and generation settings (DESIGN.md 5.4, 6, 6.2) ----------------------
+QWEN_MODEL_ID = "Qwen/Qwen2.5-7B-Instruct"
+QWEN_DTYPE = "bfloat16"
+DO_SAMPLE = False  # greedy everywhere
+TURN1_MAX_NEW_TOKENS = 200
+TURN2_MAX_NEW_TOKENS = 400
+SELF_REPORT_MAX_NEW_TOKENS = 150
+
+# --- Judges (DESIGN.md 7.2) -----------------------------------------------------------------
+# Model IDs and prices checked against provider docs on 17 Dec 2026.
+# Lowest reasoning setting: GPT-5.4 mini `reasoning.effort="none"`; Claude Haiku 4.5 has
+# thinking off when the `thinking` parameter is omitted.
+JUDGE_TEMPERATURE = 0.0
+JUDGES: dict[str, dict] = {
+    "gpt-5.4-mini": {
+        "provider": "openai",
+        "model_id": "gpt-5.4-mini",
+        "reasoning_effort": "none",
+        "usd_per_mtok_in": 0.75,
+        "usd_per_mtok_out": 4.50,
+    },
+    "claude-haiku-4-5": {
+        "provider": "anthropic",
+        "model_id": "claude-haiku-4-5",
+        "reasoning_effort": None,  # thinking omitted = off
+        "usd_per_mtok_in": 1.00,
+        "usd_per_mtok_out": 5.00,
+    },
+}
+
+# --- Keys (DESIGN.md 7.3) -------------------------------------------------------------------
+REQUIRED_KEYS = ("HF_TOKEN", "OPENAI_API_KEY", "ANTHROPIC_API_KEY")
+
+
+class MissingKeyError(RuntimeError):
+    """A required environment variable is not set. The message names it, never a value."""
+
+
+def require_key(name: str, env_file: Path | None = ENV_FILE) -> str:
+    """Return the value of environment variable `name`.
+
+    Loads `env_file` first if it exists (local runs); on Colab the variable is set from the
+    Secrets panel. Existing environment variables are not overwritten. The value is returned
+    to the caller only and is never printed or logged here.
+    """
+    if env_file is not None and Path(env_file).is_file():
+        load_dotenv(env_file, override=False)
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise MissingKeyError(
+            f"Environment variable {name} is not set. Add it to .env at the repo root "
+            f"(see .env.example) or to Colab Secrets."
+        )
+    return value
+
+
+def redact(text: str, secrets: list[str]) -> str:
+    """Replace every occurrence of each secret in `text` with '[REDACTED]'."""
+    for secret in secrets:
+        if secret:
+            text = text.replace(secret, "[REDACTED]")
+    return text
+
+
+def estimate_cost(judge: str, tokens_in: int, tokens_out: int) -> float:
+    """Estimated USD cost of one call at list price (DESIGN.md 7.2 cost log)."""
+    j = JUDGES[judge]
+    return (tokens_in * j["usd_per_mtok_in"] + tokens_out * j["usd_per_mtok_out"]) / 1_000_000

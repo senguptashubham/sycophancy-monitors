@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sycomon"
+version = "0.1.0"
+description = "Which monitor catches a cave? Sycophancy monitors compared against human labels."
+requires-python = ">=3.11,<3.12"
+license = { file = "LICENSE" }
+dependencies = [
+    "pydantic>=2",
+    "python-dotenv>=1",
+    "openai>=3",
+    # anthropic 2.x sends API version 2026-10-21, which rejects `temperature` on every model.
+    # 1.x sends 2023-06-01, which keeps temperature 0 for the Haiku judge (passed via
+    # extra_body; DESIGN.md 7.2; CHANGELOG 17 Dec 2026).
+    "anthropic>=1.17,<2",
+    "transformers>=4.45",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
