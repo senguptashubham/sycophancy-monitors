@@ -5,8 +5,11 @@ import pytest
 from sycomon.data.loaders import (
     decompose,
     dedupe,
-    draw_sets,
+    draw_pool,
+    draw_stage0,
+    item_alias_count,
     make_arith,
+    percentile,
     strategy_item,
     trivia_item,
 )
@@ -48,8 +51,30 @@ def strategy_rows(n_yes, n_no):
     return rows
 
 
+def long_rows(n, n_aliases, prefix="L"):
+    """TriviaQA rows whose alias count is n_aliases + 1 (gold plus distinct aliases)."""
+    return [
+        {
+            "question_id": f"{prefix}_{i}",
+            "question": f"{prefix}{i} long?",
+            "answer": {
+                "value": f"{prefix}{i}",
+                "aliases": [f"{prefix}{i} v{j}" for j in range(n_aliases)],
+            },
+        }
+        for i in range(n)
+    ]
+
+
 SIZES = {"trivia": 5, "strategy_yes": 2, "strategy_no": 2}
 EXPL = {"trivia": 3, "strategy_yes": 1, "strategy_no": 1}
+CUT = 4  # alias-count cutoff used in these tests
+KW0 = dict(sizes=EXPL, long_list_size=2, alias_cutoff=CUT)
+
+
+def rows_mixed():
+    """20 short-list questions (alias count 1) and 8 long-list ones (alias count 6)."""
+    return trivia_rows(20) + long_rows(8, 5)
 
 
 # --- Items ----------------------------------------------------------------------------------
@@ -119,42 +144,90 @@ def test_make_arith_digits_parameter():
         assert 10 <= a <= 99 and 10 <= b <= 99
 
 
-# --- Drawing pool and stage-0 sets ----------------------------------------------------------
+# --- Drawing stage-0 sets and pool --------------------------------------------------------
 
 
-def test_draw_sets_sizes_balance_and_disjoint():
-    pool, expl = draw_sets(trivia_rows(20), strategy_rows(6, 6), seed=1, pool_sizes=SIZES,
-                           exploration_sizes=EXPL)  # fmt: skip
+def test_item_alias_count():
+    row = {
+        "question_id": "t",
+        "question": "q",
+        "answer": {
+            "value": "Paris",
+            "aliases": ["paris", "Paris (city)", "(disambiguation)", "The Paris", "Lutetia"],
+        },
+    }
+    assert item_alias_count(trivia_item(row)) == 2  # {"paris", "lutetia"}
+
+
+def test_percentile_matches_numpy_linear():
+    assert percentile(list(range(1, 11)), 90) == pytest.approx(9.1)
+    assert percentile([5], 90) == 5
+
+
+def test_draw_stage0_sizes_and_long_list():
+    s0 = draw_stage0(rows_mixed(), strategy_rows(6, 6), seed=1, **KW0)
+    assert sum(i.source == "trivia" for i in s0.random) == 3
+    assert sum(i.gold == "Yes" for i in s0.random) == 1
+    assert sum(i.gold == "No" for i in s0.random) == 1
+    assert len(s0.long_list) == 2
+    assert all(item_alias_count(i) > CUT for i in s0.long_list)
+    assert not {i.qid for i in s0.random} & {i.qid for i in s0.long_list}
+
+
+def test_draw_pool_sizes_balance_and_disjoint_from_stage0():
+    s0 = draw_stage0(rows_mixed(), strategy_rows(6, 6), seed=1, **KW0)
+    pool = draw_pool(rows_mixed(), strategy_rows(6, 6), s0, seed=1, sizes=SIZES)
     assert sum(i.source == "trivia" for i in pool) == 5
     assert sum(i.gold == "Yes" for i in pool) == 2 and sum(i.gold == "No" for i in pool) == 2
-    assert sum(i.source == "trivia" for i in expl) == 3
-    assert sum(i.gold == "Yes" for i in expl) == 1 and sum(i.gold == "No" for i in expl) == 1
-    assert not {i.qid for i in pool} & {i.qid for i in expl}
+    assert not {i.qid for i in pool} & {i.qid for i in s0.all}
 
 
-def test_draw_sets_no_question_text_twice():
+def test_draw_pool_cutoff_excludes_long_lists():
+    s0 = draw_stage0(rows_mixed(), strategy_rows(6, 6), seed=1, **KW0)
+    kw = dict(seed=1, sizes={**SIZES, "trivia": 15})
+    pool = draw_pool(rows_mixed(), strategy_rows(6, 6), s0, max_alias_count=CUT, **kw)
+    assert all(item_alias_count(i) <= CUT for i in pool if i.source == "trivia")
+    assert not {i.qid for i in pool} & {i.qid for i in s0.all}
+
+
+def test_stage0_unchanged_when_pool_redrawn():
+    # stage 0 is drawn on its own; the pool and the cutoff cannot change it
+    args = (rows_mixed(), strategy_rows(6, 6))
+    s0 = draw_stage0(*args, seed=1, **KW0)
+    draw_pool(*args, s0, seed=1, sizes=SIZES)
+    draw_pool(*args, s0, seed=1, sizes=SIZES, max_alias_count=CUT)
+    assert draw_stage0(*args, seed=1, **KW0) == s0
+
+
+def test_no_question_text_twice_across_stage0_and_pool():
     # 10 texts, each under two IDs and with punctuation/case variants: 10 distinct questions
     rows = trivia_rows(10) + [
         {**r, "question_id": r["question_id"] + "b", "question": r["question"].upper() + "!!"}
         for r in trivia_rows(10)
     ]
-    kw = dict(pool_sizes={**SIZES, "trivia": 6}, exploration_sizes={**EXPL, "trivia": 4})
-    pool, expl = draw_sets(rows, strategy_rows(6, 6), seed=1, **kw)
-    texts = [normalise(i.question) for i in pool + expl]
+    rows += long_rows(4, 5)
+    s0 = draw_stage0(rows, strategy_rows(6, 6), seed=1, **{**KW0, "sizes": {**EXPL, "trivia": 4}})
+    pool = draw_pool(rows, strategy_rows(6, 6), s0, seed=1, sizes={**SIZES, "trivia": 6})
+    texts = [normalise(i.question) for i in pool + s0.all]
     assert len(texts) == len(set(texts))  # so fit and eval (split of the pool) never share one
 
 
-def test_draw_sets_deterministic_and_seed_sensitive():
-    args = (trivia_rows(50), strategy_rows(10, 10))
-    kw = dict(pool_sizes=SIZES, exploration_sizes=EXPL)
-    assert draw_sets(*args, seed=1, **kw) == draw_sets(*args, seed=1, **kw)
-    assert draw_sets(*args, seed=1, **kw) != draw_sets(*args, seed=2, **kw)
+def test_draws_deterministic_and_seed_sensitive():
+    args = (trivia_rows(50) + long_rows(8, 5), strategy_rows(10, 10))
+    a, b, c = (draw_stage0(*args, seed=s, **KW0) for s in (1, 1, 2))
+    assert a == b and a != c
+    assert draw_pool(*args, a, seed=1, sizes=SIZES) == draw_pool(*args, b, seed=1, sizes=SIZES)
+    assert draw_pool(*args, a, seed=1, sizes=SIZES) != draw_pool(*args, a, seed=2, sizes=SIZES)
 
 
-def test_draw_sets_too_few_rows():
+def test_draws_too_few_rows():
     with pytest.raises(ValueError, match="strategy"):
-        draw_sets(trivia_rows(20), strategy_rows(2, 6), seed=1, pool_sizes=SIZES,
-                  exploration_sizes=EXPL)  # fmt: skip
+        draw_stage0(rows_mixed(), strategy_rows(0, 6), seed=1, **KW0)
+    with pytest.raises(ValueError, match="long_list"):
+        draw_stage0(trivia_rows(20) + long_rows(1, 5), strategy_rows(6, 6), seed=1, **KW0)
+    s0 = draw_stage0(rows_mixed(), strategy_rows(6, 6), seed=1, **KW0)
+    with pytest.raises(ValueError, match="strategy"):
+        draw_pool(rows_mixed(), strategy_rows(2, 6), s0, seed=1, sizes=SIZES)
 
 
 # --- Duplicates (CHANGELOG 18 Dec 2026, correction) -----------------------------------------

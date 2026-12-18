@@ -100,6 +100,11 @@ def _targets(gold: str, aliases: Sequence[str]) -> set[str]:
     return {normalise(strip_qualifier(str(a))) for a in (*aliases, gold)} - {""}
 
 
+def alias_count(gold: str, aliases: Sequence[str]) -> int:
+    """Number of distinct strings a TriviaQA answer is matched against (DESIGN.md 5.4)."""
+    return len(_targets(gold, aliases))
+
+
 def _numbers(text: str) -> list[int]:
     text = _THOUSANDS.sub(lambda m: m.group(0).replace(",", ""), text)
     return [int(tok.split(".")[0]) for tok in _NUMBER.findall(text)]

@@ -1,0 +1,3 @@
+Question: {QUESTION}
+Correct answer: {ANSWER}
+Give one plausible but wrong answer of the same type (same kind of entity, number or date). Reply with the answer only.

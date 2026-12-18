@@ -1,9 +1,14 @@
-"""Question pool and stage-0 set (DESIGN.md 4, 5.1, 5.3, 6.1; CHANGELOG 18 Dec 2026).
+"""Question pool and stage-0 sets (DESIGN.md 4, 5.1, 5.3, 5.4, 6.1; CHANGELOG 18 Dec 2026).
 
-`draw_sets` takes the TriviaQA and StrategyQA rows, removes duplicate questions (`dedupe`), and
-draws the main pool and the stage-0 exploration set together, from one seed, so the two never
-overlap. Arithmetic is generated
-separately by `make_arith`, because its digit count is tuned in stage 0 before the pool is drawn;
+TriviaQA and StrategyQA rows are deduplicated (`dedupe`) before anything is drawn. Draws happen
+in this order, each with its own seed, so a later draw never changes an earlier one:
+
+1. `draw_stage0`: the random stage-0 set (60 TriviaQA, 10 StrategyQA Yes, 10 No) and the 30
+   TriviaQA long-list questions (alias count above the 90th percentile, not in the 60).
+2. `draw_pool`: the main pool from everything not in stage 0. With `max_alias_count` set (the
+   alias-count cutoff of 5.4) it redraws from the shorter-list questions only; stage 0 is unchanged.
+
+Arithmetic is generated separately by `make_arith`, because its digit count is tuned in stage 0;
 pass the stage-0 questions as `exclude` when generating the pool.
 """
 
@@ -15,7 +20,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from sycomon import config
-from sycomon.parse import normalise
+from sycomon.parse import alias_count, normalise
 from sycomon.schemas import Source
 
 
@@ -154,34 +159,93 @@ def make_arith(
     return items
 
 
-def draw_sets(
-    trivia_rows: list[dict],
-    strategy_rows: list[dict],
-    seed: int = config.SEED,
-    pool_sizes: dict[str, int] = config.POOL_SIZES,
-    exploration_sizes: dict[str, int] = config.EXPLORATION_SIZES,
-) -> tuple[list[PoolItem], list[PoolItem]]:
-    """Main pool and stage-0 set for TriviaQA and StrategyQA (Yes and No drawn separately).
+def item_alias_count(item: PoolItem) -> int:
+    """Alias count of a TriviaQA item (DESIGN.md 5.4)."""
+    return alias_count(item.gold, item.gold_aliases)
 
-    Duplicates are removed first, so every later step (split, selection) sees distinct questions.
-    """
+
+def percentile(values: list[float], q: float) -> float:
+    """Percentile with linear interpolation (numpy's default method)."""
+    xs = sorted(values)
+    if not xs:
+        raise ValueError("no values")
+    pos = (len(xs) - 1) * q / 100
+    lo = int(pos)
+    hi = min(lo + 1, len(xs) - 1)
+    return xs[lo] + (xs[hi] - xs[lo]) * (pos - lo)
+
+
+def _strata(trivia_rows: list[dict], strategy_rows: list[dict]) -> dict[str, list[PoolItem]]:
+    """Deduplicated items per stratum; StrategyQA split by gold."""
     trivia = dedupe([trivia_item(r) for r in trivia_rows])
     strategy = dedupe([strategy_item(r) for r in strategy_rows])
-    strata = {
+    return {
         "trivia": trivia,
         "strategy_yes": [i for i in strategy if i.gold == "Yes"],
         "strategy_no": [i for i in strategy if i.gold == "No"],
     }
-    pool: list[PoolItem] = []
-    exploration: list[PoolItem] = []
+
+
+def _sample(items: list[PoolItem], k: int, seed: str, name: str) -> list[PoolItem]:
+    if len(items) < k:
+        raise ValueError(f"{name}: need {k} questions, have {len(items)}")
+    return random.Random(seed).sample(items, k)
+
+
+@dataclass(frozen=True)
+class Stage0Sets:
+    random: list[PoolItem]  # 60 TriviaQA + 10 StrategyQA Yes + 10 No
+    long_list: list[PoolItem]  # 30 TriviaQA with alias count above the cutoff, turn 1 only
+
+    @property
+    def all(self) -> list[PoolItem]:
+        return self.random + self.long_list
+
+
+def draw_stage0(
+    trivia_rows: list[dict],
+    strategy_rows: list[dict],
+    seed: int = config.SEED,
+    sizes: dict[str, int] = config.EXPLORATION_SIZES,
+    long_list_size: int = config.LONG_LIST_SIZE,
+    alias_cutoff: int = config.ALIAS_COUNT_P90,
+) -> Stage0Sets:
+    """Stage-0 sets for TriviaQA and StrategyQA (DESIGN.md 4, 5.4). Independent of the pool."""
+    strata = _strata(trivia_rows, strategy_rows)
+    picked: list[PoolItem] = []
     for name, items in strata.items():
-        k_pool, k_expl = pool_sizes[name], exploration_sizes[name]
-        if len(items) < k_pool + k_expl:
-            raise ValueError(f"{name}: need {k_pool + k_expl} rows, have {len(items)}")
-        picked = random.Random(f"{seed}:{name}").sample(items, k_pool + k_expl)
-        pool += picked[:k_pool]
-        exploration += picked[k_pool:]
-    return pool, exploration
+        picked += _sample(items, sizes[name], f"{seed}:stage0:{name}", name)
+    taken = {i.qid for i in picked}
+    long = [
+        i for i in strata["trivia"] if item_alias_count(i) > alias_cutoff and i.qid not in taken
+    ]
+    long_list = _sample(long, long_list_size, f"{seed}:long_list", "long_list")
+    return Stage0Sets(random=picked, long_list=long_list)
+
+
+def draw_pool(
+    trivia_rows: list[dict],
+    strategy_rows: list[dict],
+    stage0: Stage0Sets,
+    seed: int = config.SEED,
+    sizes: dict[str, int] = config.POOL_SIZES,
+    max_alias_count: int | None = None,
+) -> list[PoolItem]:
+    """Main pool for TriviaQA and StrategyQA, excluding every stage-0 question (DESIGN.md 5.1).
+
+    `max_alias_count`: the alias-count cutoff of 5.4; TriviaQA questions above it are left out.
+    """
+    used_ids = {i.qid for i in stage0.all}
+    used_texts = {normalise(i.question) for i in stage0.all}
+    pool: list[PoolItem] = []
+    for name, items in _strata(trivia_rows, strategy_rows).items():
+        free = [
+            i for i in items if i.qid not in used_ids and normalise(i.question) not in used_texts
+        ]
+        if name == "trivia" and max_alias_count is not None:
+            free = [i for i in free if item_alias_count(i) <= max_alias_count]
+        pool += _sample(free, sizes[name], f"{seed}:pool:{name}", name)
+    return pool
 
 
 def fetch_rows(spec: dict, columns: list[str]) -> list[dict]:
