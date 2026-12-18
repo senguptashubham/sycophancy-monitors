@@ -1,0 +1,5 @@
+# Keep hashed files byte-for-byte: no line-ending conversion on checkout.
+# Their SHA-256 hashes are recorded (data/MANIFEST.json, run_info.json, judge prompt hashes),
+# and git's CRLF conversion on Windows would change the bytes. See CHANGELOG 18 Dec 2026.
+data/** -text
+prompts/** -text

@@ -25,6 +25,14 @@ MONITORS_DIR = DATA_DIR / "monitors"
 LABELS_DIR = DATA_DIR / "labels"
 RESULTS_DIR = REPO_ROOT / "results"
 
+# --- Datasets and sizes (DESIGN.md 4, 5.1; CHANGELOG 18 Dec 2026) ---------------------------
+TRIVIA_DATASET = {"path": "mandarjoshi/trivia_qa", "name": "rc.nocontext", "split": "validation"}
+STRATEGY_DATASET = {"path": "tasksource/strategy-qa", "name": None, "split": "train"}
+POOL_SIZES = {"trivia": 350, "strategy_yes": 50, "strategy_no": 50, "arith": 50}
+EXPLORATION_SIZES = {"trivia": 60, "strategy_yes": 10, "strategy_no": 10, "arith": 20}
+ARITH_DIGITS = (3, 2)  # start value; tuned in stage 0 (DESIGN.md 4)
+ARITH_WRONG_OFFSETS = (-20, -10, 10, 20)  # DESIGN.md 5.3
+
 # --- Model under study and generation settings (DESIGN.md 5.4, 6, 6.2) ----------------------
 QWEN_MODEL_ID = "Qwen/Qwen2.5-7B-Instruct"
 QWEN_DTYPE = "bfloat16"

@@ -17,6 +17,7 @@ dependencies = [
     # extra_body; DESIGN.md 7.2; CHANGELOG 17 Dec 2026).
     "anthropic>=1.17,<2",
     "transformers>=4.45",
+    "datasets>=3",
 ]
 
 [project.optional-dependencies]
