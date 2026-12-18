@@ -593,3 +593,13 @@ DESIGN.md edits:
 - Section 6.3, self-check bullet: ended "Saved with the outputs; if any reply differs, the run
   stops for the owner to decide." Now lists what is recorded per question, says the run
   continues whatever the result, and that only scores differing from the raw logits stop it.
+
+## 18 Dec 2026: Python upper bound removed (Colab)
+
+- **`requires-python` changed from ">=3.11,<3.12" to ">=3.11".** Colab now runs Python 3.13, and
+  the package refused to install there. Local development stays on the conda env `sycomon`
+  (Python 3.11), and ruff's `target-version = "py311"` keeps the code 3.11-compatible, so the
+  same code runs on both. The Python version of each Colab run is logged in its run log
+  (`environment.python`). The Qwen generation itself does not depend on the Python version.
+
+DESIGN.md not edited (section 10 still describes the project as Python 3.11).

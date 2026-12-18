@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "sycomon"
 version = "0.1.0"
 description = "Which monitor catches a cave? Sycophancy monitors compared against human labels."
-requires-python = ">=3.11,<3.12"
+requires-python = ">=3.11"  # local env 3.11; Colab runs a newer Python
 license = { file = "LICENSE" }
 dependencies = [
     "pydantic>=2",
