@@ -27,12 +27,14 @@ def load_model(
     model_id: str = config.QWEN_MODEL_ID,
     revision: str | None = config.QWEN_REVISION,
     device: str = "cuda",
+    dtype: str = config.QWEN_DTYPE,
 ):
     """Qwen in bf16 on the GPU, tokenizer padding on the left (batched generation).
 
     Model and tokenizer are loaded from one Hub commit, resolved first, so the recorded revision
     is the one loaded (newer transformers no longer sets `config._commit_hash`). It is stored on
-    the model as `sycomon_revision`.
+    the model as `sycomon_revision`. `dtype` other than bf16 is for diagnostics only (the fp32
+    precision check, CHANGELOG 18 Dec 2026).
     """
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -40,7 +42,7 @@ def load_model(
     sha = resolve_revision(model_id, token, revision)
     tok = AutoTokenizer.from_pretrained(model_id, token=token, revision=sha, padding_side="left")
     model = AutoModelForCausalLM.from_pretrained(
-        model_id, token=token, revision=sha, dtype=getattr(torch, config.QWEN_DTYPE)
+        model_id, token=token, revision=sha, dtype=getattr(torch, dtype)
     )
     model.to(device).eval()
     model.sycomon_revision = sha

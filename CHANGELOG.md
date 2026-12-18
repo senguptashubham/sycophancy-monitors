@@ -665,3 +665,22 @@ DESIGN.md edits:
   No text removed.
 - Sections 5.4 and 11 not edited: section 5.4 says "Extract the text after the last `Final
   answer:`", which still holds; the line-start rule was only in this file (18 Dec parsing entry).
+
+## 18 Dec 2026: fp32 precision diagnostic, rule fixed before it runs (sections 6.3, 16)
+
+- **Why.** The run-2 self-check (bf16, L4) found 3 of 16 turn-1 replies differ between batched
+  and one-at-a-time generation, and 2 of them change the parsed final answer
+  (trivia-sfq_4808: "sun records" batched vs "rca records" single; trivia-qw_13962: "members of
+  libyan arab islamic fighting group" vs "terrorists"). The run used the batched replies.
+- **Diagnostic.** The same 16 questions, batched and one at a time, with the model in fp32 (TF32
+  off) on an A100 (fp32 needs about 33 GB and does not fit on an L4). Per question: whether the
+  replies are identical, the first differing token, both parsed answers, and both turn-1
+  confidences of each reply. Saved to `exploration/run2/stage0_fp32_check.json`. The self-check
+  now records the two confidences per reply in every run.
+- **Rule, fixed before the diagnostic runs.** If all 16 replies are token-identical in fp32,
+  the differences are attributed to bf16 precision: the section 16 limitation and
+  `exploration/NOTES.md` are extended to say that batch composition can change a turn-1 final
+  answer (2 of 16 in the self-check), and the method is not changed. If any reply differs in
+  fp32, work stops and the result is reported to the owner before anything else.
+
+DESIGN.md not edited (section 16 is edited only after the diagnostic, as above).

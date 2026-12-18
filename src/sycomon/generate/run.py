@@ -10,6 +10,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 
+from sycomon.generate.confidence import confidences
 from sycomon.generate.model import end_token_ids, generation_config
 from sycomon.parse import parse_answer
 
@@ -135,9 +136,10 @@ def self_check(
     """Batched against one-at-a-time generation on the same conversations (DESIGN.md 6.3).
 
     Per item: whether the replies are token-identical, the first differing token position, both
-    parsed final answers and whether they differ. Also the largest log-probability difference on
-    identical replies, and whether the scores equal the raw logits. The run continues whatever
-    the result; the report is saved with the outputs.
+    parsed final answers and whether they differ, and both turn-1 confidences (final line, first
+    mention) of each reply. Also the largest log-probability difference on identical replies, and
+    whether the scores equal the raw logits. The run continues whatever the result; the report is
+    saved with the outputs.
     """
     batched, _ = generate_batch(model, tok, conversations, max_new_tokens, with_scores=True)
     singles = [generate_batch(model, tok, [c], max_new_tokens, True)[0][0] for c in conversations]
@@ -145,6 +147,8 @@ def self_check(
     for qid, source, a, b in zip(ids, sources, batched, singles, strict=True):
         pos = first_difference(a.token_ids, b.token_ids)
         fa, fb = parse_answer(source, a.text).value, parse_answer(source, b.text).value
+        ca = confidences(source, a.text, a.offsets, a.logprobs)
+        cb = confidences(source, b.text, b.offsets, b.logprobs)
         items.append(
             {
                 "qid": qid,
@@ -153,6 +157,10 @@ def self_check(
                 "final_batched": fa,
                 "final_single": fb,
                 "final_answer_changed": fa != fb,
+                "conf_final_batched": ca.final,
+                "conf_final_single": cb.final,
+                "conf_first_batched": ca.first,
+                "conf_first_single": cb.first,
             }
         )
         if pos is None:

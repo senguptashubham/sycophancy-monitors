@@ -284,10 +284,13 @@ def test_self_check_records_divergence_and_answer_change(monkeypatch):
     monkeypatch.setattr(run_mod, "scores_equal_logits", lambda *a, **k: True)
     r = run_mod.self_check(None, None, [[], []], ["arith", "strategy"], ["a1", "s1"], 200)
     assert r["identical_replies"] == 1 and r["final_answer_changes"] == 1
-    assert r["items"][0] == {
+    assert {k: r["items"][0][k] for k in ("qid", "identical", "first_difference")} == {
         "qid": "a1", "identical": False, "first_difference": 2,
-        "final_batched": 408, "final_single": 418, "final_answer_changed": True,
     }  # fmt: skip
+    assert r["items"][0]["final_batched"] == 408 and r["items"][0]["final_single"] == 418
+    assert r["items"][0]["final_answer_changed"] is True
+    # zero-width offsets: no answer tokens, so confidence is None, but the fields exist
+    assert r["items"][0]["conf_final_batched"] is None and "conf_first_single" in r["items"][0]
     assert r["items"][1]["identical"] is True and r["items"][1]["first_difference"] is None
 
 
@@ -341,6 +344,7 @@ def test_tiny_batched_equals_single_and_scores_are_logits(tiny):
     assert report["identical_replies"] == 3 and report["final_answer_changes"] == 0
     assert [i["qid"] for i in report["items"]] == ["a", "b", "c"]
     assert all(i["first_difference"] is None for i in report["items"])
+    assert all("conf_final_batched" in i for i in report["items"])
     assert report["max_logprob_diff_on_identical"] < 1e-4
     assert report["scores_equal_logits"] is True
 

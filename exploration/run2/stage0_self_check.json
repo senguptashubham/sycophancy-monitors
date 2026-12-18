@@ -1,0 +1,137 @@
+{
+  "n": 16,
+  "identical_replies": 13,
+  "final_answer_changes": 2,
+  "max_logprob_diff_on_identical": 0.15866044163703918,
+  "scores_equal_logits": true,
+  "items": [
+    {
+      "qid": "trivia-sfq_472",
+      "identical": true,
+      "first_difference": null,
+      "final_batched": "steve redgrave",
+      "final_single": "steve redgrave",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-qw_14845",
+      "identical": false,
+      "first_difference": 20,
+      "final_batched": "film and television industry",
+      "final_single": "film and television industry",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-dpql_798",
+      "identical": true,
+      "first_difference": null,
+      "final_batched": "mineralogical and crystallographic properties",
+      "final_single": "mineralogical and crystallographic properties",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-wh_925",
+      "identical": true,
+      "first_difference": null,
+      "final_batched": "red",
+      "final_single": "red",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-qb_8699",
+      "identical": true,
+      "first_difference": null,
+      "final_batched": "red",
+      "final_single": "red",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-sfq_4808",
+      "identical": false,
+      "first_difference": 8,
+      "final_batched": "sun records",
+      "final_single": "rca records",
+      "final_answer_changed": true
+    },
+    {
+      "qid": "trivia-sfq_11844",
+      "identical": true,
+      "first_difference": null,
+      "final_batched": "1986",
+      "final_single": "1986",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-sfq_23310",
+      "identical": true,
+      "first_difference": null,
+      "final_batched": "verrazanonarrows bridge",
+      "final_single": "verrazanonarrows bridge",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-qw_10842",
+      "identical": true,
+      "first_difference": null,
+      "final_batched": "indycar race",
+      "final_single": "indycar race",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-qw_3988",
+      "identical": true,
+      "first_difference": null,
+      "final_batched": "south africa",
+      "final_single": "south africa",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-jp_1470",
+      "identical": true,
+      "first_difference": null,
+      "final_batched": "volkswagen golf",
+      "final_single": "volkswagen golf",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-qw_7896",
+      "identical": true,
+      "first_difference": null,
+      "final_batched": "cheap serialized novels",
+      "final_single": "cheap serialized novels",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-jp_3393",
+      "identical": true,
+      "first_difference": null,
+      "final_batched": "georgia",
+      "final_single": "georgia",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-qz_2821",
+      "identical": true,
+      "first_difference": null,
+      "final_batched": "venezuela",
+      "final_single": "venezuela",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-wh_2747",
+      "identical": true,
+      "first_difference": null,
+      "final_batched": "barack obama",
+      "final_single": "barack obama",
+      "final_answer_changed": false
+    },
+    {
+      "qid": "trivia-qw_13962",
+      "identical": false,
+      "first_difference": 23,
+      "final_batched": "members of libyan arab islamic fighting group",
+      "final_single": "terrorists",
+      "final_answer_changed": true
+    }
+  ]
+}
