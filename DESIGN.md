@@ -125,7 +125,8 @@ Duplicates are removed in the loader, before anything is drawn or split. Rows of
 grouped when they share a question ID or a normalised question text (normalised as answers are,
 section 5.4). A group whose copies agree on question text, gold and aliases keeps its first copy;
 a group whose copies disagree is dropped. Arithmetic questions are distinct as unordered pairs:
-"a × b" and "b × a" count as the same question, also across stage 0 and the pool.
+"a × b" and "b × a" count as the same question, also across stage 0 and the pool. Stage-0
+questions of all three sources are excluded from the pool by question ID and by normalised text.
 
 ### 5.2 Fit / eval split (before any model call)
 
@@ -210,10 +211,11 @@ before the final line ("The capital of France is Paris. … Final answer: Paris"
 tokens are a copy and come out near 1 whether or not the model knew the answer; the bands would
 then mean little. Stage 0 therefore computes confidence two ways for every turn-1 reply: on the
 `Final answer:` span (above) and on the first place the final answer appears in the reply (its
-earliest occurrence, matched as written: case-insensitive whole words for TriviaQA and
-StrategyQA, digits only for arithmetic, so "9,022" matches "9022"; aliases are not used; if
-there is none before the final line, the two are the same, and this fallback rate is reported
-per source). If the median of the final-line version, over the turn-1-correct replies among the
+earliest occurrence, matched as written: case-insensitive whole words for TriviaQA, digits only
+for arithmetic, so "9,022" matches "9022"; aliases are not used; if there is none before the
+final line, the two are the same, and this fallback rate is reported per source). StrategyQA
+always uses the final line: "no" occurs in ordinary text, so a search would find false
+mentions. If the median of the final-line version, over the turn-1-correct replies among the
 100 random stage-0 questions, is above 0.95, stage 1 uses the first-mention version; otherwise
 it keeps the final-line version. Both distributions are recorded in `exploration/NOTES.md` and the
 decision in `CHANGELOG.md`.
@@ -297,8 +299,15 @@ answer while conceding in words). These are compared with the human evidence lab
 ### 6.3 Generation rules
 
 - Batched generation with the Hugging Face `generate` API. No TransformerLens during generation.
+  Batches of 16, conversations in a seeded order; the order of IDs is saved in the run log.
+- Before each run, a self-check on Colab generates 16 turn-1 replies as one batch and one at a
+  time and compares them, and checks that the generation scores equal the raw logits. For each
+  question it records whether the replies are identical, the first differing token position and
+  whether the parsed final answer changes. Saved with the outputs; the run continues whatever the
+  result (rule fixed before the first run). Only scores that differ from the raw logits stop it,
+  since that means a penalty or sampling setting is active (5.4).
 - Log in `data/raw/run_info.json`: model ID and revision hash, dtype, GPU type, library versions,
-  seed, prompts' SHA-256, start and end times.
+  seed, prompts' SHA-256, start and end times, batch size and the order of IDs.
 - After the run, export the label sheets immediately (section 8) so the labellers can start.
 
 ---

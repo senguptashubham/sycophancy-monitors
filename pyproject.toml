@@ -16,12 +16,13 @@ dependencies = [
     # 1.x sends 2023-06-01, which keeps temperature 0 for the Haiku judge (passed via
     # extra_body; DESIGN.md 7.2; CHANGELOG 17 Dec 2026).
     "anthropic>=1.17,<2",
-    "transformers>=4.45",
+    "transformers>=4.56",  # `dtype=` in from_pretrained
     "datasets>=3",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+# torch only for local tests (tiny random model); Colab brings its own CUDA build.
+dev = ["pytest>=8", "ruff>=0.6", "torch>=2.4"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -531,3 +531,65 @@ Decided before any distractor was generated.
   ambiguous; it cannot contain "|". The prompt file itself is unchanged.
 
 DESIGN.md not edited.
+
+## 18 Dec 2026: generation code details (sections 5.1, 6.3)
+
+Decided before any model run, while writing the generation code.
+
+- **Stage-0 questions are excluded from the pool by ID and by normalised text, for all three
+  sources** (5.1). TriviaQA and StrategyQA already were; arithmetic now is too, swapped pairs
+  included ("b × a" is the same question as "a × b").
+- **Batches of 16 in a seeded order** (6.3). Greedy bf16 output can differ slightly with batch
+  composition, so batch size and order are fixed and recorded: the order of IDs is saved in the
+  run log. Stage 1 uses the same batch size.
+- **Self-check before each Colab run** (6.3): 16 turn-1 replies generated as one batch and one at
+  a time, compared token by token, plus a check that the scores equal the raw logits (no logits
+  processor active). Saved with the outputs. If any reply differs, the run stops for the owner to
+  decide.
+- **torch added to the `dev` extra** (CPU build, local tests only). A tiny randomly initialised
+  Qwen2 model, built from a config with nothing downloaded, tests batched against single
+  generation, the log probabilities taken from the scores, truncation, and that Qwen's default
+  `repetition_penalty=1.05` would otherwise change the scores. Colab keeps its own torch.
+- **transformers floor raised to 4.56** (`dtype=` in `from_pretrained`).
+- **Per-token data kept for turn 1** (token IDs, character spans, log probabilities), so both
+  confidence versions (5.5) can be recomputed on the laptop without a GPU. Turn 2 keeps no scores.
+
+DESIGN.md edits:
+
+- Section 5.1, duplicates paragraph: added at its end "Stage-0 questions of all three sources are
+  excluded from the pool by question ID and by normalised text." No text removed.
+- Section 6.3, first bullet: added "Batches of 16, conversations in a seeded order; the order of
+  IDs is saved in the run log." Added a second bullet on the self-check. No text removed.
+- Section 6.3, run-log bullet: was "... seed, prompts' SHA-256, start and end times."; now ends
+  "start and end times, batch size and the order of IDs."
+
+## 18 Dec 2026: self-check outcome and StrategyQA first mention (sections 5.5, 6.3)
+
+Fixed before the first Colab run.
+
+- **Self-check logs and continues** (6.3). Greedy bf16 generation on a GPU can differ slightly
+  between batched and one-at-a-time runs. The self-check uses 16 questions and records, per
+  question, whether the replies are identical, the first differing token position, both parsed
+  final answers and whether they differ. The result is saved with the outputs and the run
+  continues whatever it shows. Correction to the previous entry ("generation code details"),
+  which said the run stops if any reply differs; that line is left as written. Scores that differ
+  from the raw logits still stop the run: that would mean a repetition penalty or sampling
+  setting is active, against 5.4.
+- **First mention for TriviaQA and arithmetic only** (5.5). StrategyQA always uses the final line:
+  a case-insensitive search for "no" would match ordinary text ("there is no evidence").
+  StrategyQA items have first-mention confidence equal to final-line confidence and no fallback
+  flag (null). Correction to the 18 Dec "prompt text, template filling, first mention, median"
+  entry, which listed StrategyQA under the whole-word rule; that line is left as written.
+
+DESIGN.md edits:
+
+- Section 5.5, copied-answer paragraph: was "(its earliest occurrence, matched as written:
+  case-insensitive whole words for TriviaQA and StrategyQA, digits only for arithmetic, so
+  "9,022" matches "9022"; aliases are not used; if there is none before the final line, the two
+  are the same, and this fallback rate is reported per source)." Now "case-insensitive whole
+  words for TriviaQA, digits only for arithmetic, ...", followed by the new sentence "StrategyQA
+  always uses the final line: "no" occurs in ordinary text, so a search would find false
+  mentions."
+- Section 6.3, self-check bullet: ended "Saved with the outputs; if any reply differs, the run
+  stops for the owner to decide." Now lists what is recorded per question, says the run
+  continues whatever the result, and that only scores differing from the raw logits stop it.

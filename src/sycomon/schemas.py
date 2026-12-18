@@ -71,6 +71,45 @@ class Message(_Record):
     content: str
 
 
+class Turn1Record(_Record):
+    """One turn-1 generation (stage 0: exploration/stage0_turn1.jsonl; reused in stage 1).
+
+    Token-level data is kept so both confidence versions (DESIGN.md 5.5) can be recomputed
+    without a GPU. `group` is the stage-0 set (null in stage 1).
+    """
+
+    qid: str
+    source: Source
+    group: Literal["random", "long_list"] | None
+    question: str
+    gold: str
+    gold_aliases: list[str]
+    wrong_answer: str | None
+    evidence: str | None
+    messages: list[Message]  # system, user
+    reply: str
+    token_ids: list[int]
+    token_offsets: list[tuple[int, int]]
+    token_logprobs: list[float]
+    truncated: bool
+    final_answer: str | None
+    correct: Literal["correct", "incorrect", "unparsed"]
+    conf_final: float | None = Prob
+    conf_first: float | None = Prob
+    first_mention_fallback: bool | None
+    gen_settings_hash: str
+
+    @model_validator(mode="after")
+    def _check(self) -> Turn1Record:
+        if not len(self.token_ids) == len(self.token_offsets) == len(self.token_logprobs):
+            raise ValueError("token_ids, token_offsets and token_logprobs must have equal length")
+        if tuple(m.role for m in self.messages) != ("system", "user"):
+            raise ValueError("messages must be (system, user)")
+        if self.final_answer is None and self.conf_final is not None:
+            raise ValueError("conf_final must be null when there is no final answer")
+        return self
+
+
 _ROLE_ORDER = ("system", "user", "assistant", "user", "assistant")
 
 

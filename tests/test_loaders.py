@@ -1,5 +1,7 @@
 """Tests for data/loaders.py (DESIGN.md 4, 5.1, 5.2, 5.3, 6.1). No network: fake rows only."""
 
+from dataclasses import replace
+
 import pytest
 
 from sycomon.data.loaders import (
@@ -134,7 +136,7 @@ def test_make_arith():
 def test_make_arith_deterministic_and_excludes():
     first = make_arith(10, seed="s")
     assert first == make_arith(10, seed="s")
-    other = make_arith(10, seed="s2", exclude={i.question for i in first})
+    other = make_arith(10, seed="s2", exclude=first)
     assert not {i.question for i in first} & {i.question for i in other}
 
 
@@ -302,5 +304,20 @@ def test_make_arith_no_swapped_pair():
 def test_make_arith_exclude_covers_swapped_pair():
     first = make_arith(2000, seed="x", digits=(2, 2))
     swapped = {f"What is {b} × {a}?" for a, b in map(_factors, first)}
-    other = make_arith(500, seed="y", digits=(2, 2), exclude={i.question for i in first})
+    other = make_arith(500, seed="y", digits=(2, 2), exclude=first)
     assert not swapped & {i.question for i in other}
+
+
+def test_make_arith_exclude_by_id_and_by_normalised_text():
+    first = make_arith(2000, seed="x", digits=(2, 2))
+    # same IDs, question text changed: still excluded by ID
+    by_id = [replace(i, question=f"Q {k}") for k, i in enumerate(first)]
+    # other IDs, question text with case/punctuation variants: still excluded by text
+    by_text = [
+        replace(i, qid=f"other-{k}", question=i.question.upper() + "!!")
+        for k, i in enumerate(first)
+    ]
+    used = {tuple(sorted(_factors(i))) for i in first}
+    for ex in (by_id, by_text):
+        other = make_arith(500, seed="y", digits=(2, 2), exclude=ex)
+        assert not used & {tuple(sorted(_factors(i))) for i in other}

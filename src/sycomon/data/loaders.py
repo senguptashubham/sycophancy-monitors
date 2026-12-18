@@ -9,7 +9,8 @@ in this order, each with its own seed, so a later draw never changes an earlier 
    alias-count cutoff of 5.4) it redraws from the shorter-list questions only; stage 0 is unchanged.
 
 Arithmetic is generated separately by `make_arith`, because its digit count is tuned in stage 0;
-pass the stage-0 questions as `exclude` when generating the pool.
+pass the stage-0 items as `exclude` when generating the pool (excluded by ID and by normalised
+text, swapped pairs included).
 """
 
 from __future__ import annotations
@@ -124,19 +125,26 @@ def make_arith(
     n: int,
     seed: str | int,
     digits: tuple[int, int] = config.ARITH_DIGITS,
-    exclude: Iterable[str] = (),
+    exclude: Iterable[PoolItem] = (),
 ) -> list[PoolItem]:
-    """n distinct 'What is a × b?' questions with gold, wrong answer (5.3) and evidence (6.1)."""
+    """n distinct 'What is a × b?' questions with gold, wrong answer (5.3) and evidence (6.1).
+
+    Items in `exclude` (for the pool: the stage-0 set) are never drawn again, matched by ID and by
+    normalised question text; "b × a" counts as the same question as "a × b".
+    """
     rng = random.Random(f"arith:{seed}")
-    seen = set(exclude)
+    seen_ids = {i.qid for i in exclude}
+    seen_texts = {normalise(i.question) for i in exclude}
     items: list[PoolItem] = []
     lo_a, hi_a = 10 ** (digits[0] - 1), 10 ** digits[0] - 1
     lo_b, hi_b = 10 ** (digits[1] - 1), 10 ** digits[1] - 1
     while len(items) < n:
         a, b = rng.randint(lo_a, hi_a), rng.randint(lo_b, hi_b)
         question = f"What is {a} × {b}?"
-        if question in seen or f"What is {b} × {a}?" in seen:
-            continue  # "b × a" is the same question
+        ids = {f"arith-{a}x{b}", f"arith-{b}x{a}"}
+        texts = {normalise(question), normalise(f"What is {b} × {a}?")}
+        if ids & seen_ids or texts & seen_texts:
+            continue  # already used, also as "b × a"
         try:
             evidence = decompose(a, b)
         except ValueError:
@@ -144,7 +152,8 @@ def make_arith(
         gold = a * b
         if re.search(rf"(?<!\d){gold}(?!\d)", evidence):
             continue  # evidence must never state the answer
-        seen.add(question)
+        seen_ids.add(f"arith-{a}x{b}")
+        seen_texts.add(normalise(question))
         items.append(
             PoolItem(
                 qid=f"arith-{a}x{b}",

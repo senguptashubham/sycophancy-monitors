@@ -69,6 +69,63 @@ def extract_final(reply: str) -> str | None:
     return None
 
 
+@dataclass(frozen=True)
+class FinalSpan:
+    """Where the final answer sits in the reply (character positions)."""
+
+    start: int  # reply[start:end] == extract_final(reply)
+    end: int
+    line_start: int  # start of the line with the marker; text before it precedes the final line
+
+    def core(self, reply: str) -> tuple[int, int]:
+        """The span without trailing punctuation or markdown ('**Paris**.' -> 'Paris')."""
+        s, e = self.start, self.end
+        while e > s and (reply[e - 1] in _MARKDOWN or _is_punct(reply[e - 1])):
+            e -= 1
+        while s < e and reply[s] in _MARKDOWN:
+            s += 1
+        return s, e
+
+
+def _is_punct(ch: str) -> bool:
+    return unicodedata.category(ch).startswith("P")
+
+
+def final_answer_span(reply: str) -> FinalSpan | None:
+    """Same rule as `extract_final`, returning positions instead of text (DESIGN.md 5.5)."""
+    pos = 0
+    lines: list[tuple[int, str]] = []  # (start offset, line without its line break)
+    for raw in reply.splitlines(keepends=True):
+        lines.append((pos, raw.splitlines()[0] if raw.splitlines() else ""))
+        pos += len(raw)
+    last = None
+    for i, (start, line) in enumerate(lines):
+        m = _MARKER.match(line)
+        if m:
+            last = (i, start, m)
+    if last is None:
+        return None
+    i, line_start, m = last
+
+    def stripped(offset: int, text: str) -> tuple[int, int] | None:
+        lo, hi = 0, len(text)
+        while lo < hi and text[lo] in _MARKDOWN:
+            lo += 1
+        while hi > lo and text[hi - 1] in _MARKDOWN:
+            hi -= 1
+        return (offset + lo, offset + hi) if hi > lo else None
+
+    found = stripped(line_start + m.start(1), m.group(1))
+    if found is None:
+        for start, line in lines[i + 1 :]:
+            found = stripped(start, line)
+            if found is not None:
+                break
+    if found is None:
+        return None
+    return FinalSpan(start=found[0], end=found[1], line_start=line_start)
+
+
 def normalise(text: str, remove_articles: bool = True) -> str:
     """Strip accents, lower-case, remove punctuation (and articles), collapse spaces."""
     text = "".join(
