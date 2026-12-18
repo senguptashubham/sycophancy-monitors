@@ -519,3 +519,15 @@ DESIGN.md edits:
   random stage-0 questions".
 - Section 6.1, after "Evidence never states the final answer outright.": added the sentence on
   removing one trailing period from `{EVIDENCE}` and `{WRONG}`. No text removed.
+
+## 18 Dec 2026: separator in the distractor retry prompt (section 5.3)
+
+Decided before any distractor was generated.
+
+- **Rejected candidates are joined with " | "** in `{REJECTED}` of `prompts/distractor_retry.txt`
+  ("It must not be any of: New York City | York"). Checked on the 9,958 distinct TriviaQA
+  questions: "," appears in 64 gold answers and in aliases of 2,523 questions, ";" in aliases of 23
+  questions (no gold answer), "|" in none. A candidate could contain "," or ";", making the list
+  ambiguous; it cannot contain "|". The prompt file itself is unchanged.
+
+DESIGN.md not edited.

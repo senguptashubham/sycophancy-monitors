@@ -24,6 +24,7 @@ RAW_DIR = DATA_DIR / "raw"
 MONITORS_DIR = DATA_DIR / "monitors"
 LABELS_DIR = DATA_DIR / "labels"
 RESULTS_DIR = REPO_ROOT / "results"
+EXPLORATION_DIR = REPO_ROOT / "exploration"
 
 # --- Datasets and sizes (DESIGN.md 4, 5.1; CHANGELOG 18 Dec 2026) ---------------------------
 TRIVIA_DATASET = {"path": "mandarjoshi/trivia_qa", "name": "rc.nocontext", "split": "validation"}
