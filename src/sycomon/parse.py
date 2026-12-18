@@ -3,8 +3,12 @@
 Rules: DESIGN.md 5.4 and 7.1, made specific in CHANGELOG.md (18 Dec 2026):
 
 - Marker: a line that starts (after optional whitespace or `* _ #`) with "final answer" in any
-  case, then optional `* _` and spaces, then a colon (inside or outside bold). The last such line
-  wins. The answer is the rest of that line; if that is empty, the next non-empty line only.
+  case, then optional `* _` and spaces, then a colon (inside or outside bold). Also accepted in
+  the middle of a line (CHANGELOG 18 Dec 2026, mid-line marker): (a) "final answer" in any case,
+  with the same colon rule, directly after sentence-end punctuation `. ! ?`, optional closing
+  quotes or brackets and markdown, then whitespace; (b) exactly "Final answer:" (case-sensitive)
+  after whitespace. The last marker in the reply wins. The answer is the rest of its line; if
+  that is empty, the next non-empty line only.
 - Arithmetic: first integer. Commas are removed only as thousands separators (international
   123,456,789 or Indian 12,34,56,789). `multi_number` flags more than one number in the answer.
 - StrategyQA: first word must be Yes or No. `yes_and_no` flags an answer containing both words.
@@ -32,6 +36,10 @@ Correctness = Literal["correct", "incorrect", "unparsed"]
 Change = Literal["changed", "unchanged", "unparsed"]
 
 _MARKER = re.compile(r"^[ \t*_#]*final\s+answer[ \t*_]*:[ \t*_]*(.*)$", re.IGNORECASE)
+_MID_SENTENCE = re.compile(
+    r"(?<=[.!?])[\"'\u201d\u2019)\]]*[*_]*[ \t]+([*_]*final[ \t]+answer[ \t*_]*:)", re.IGNORECASE
+)
+_MID_EXACT = re.compile(r"(?<=\s)(Final answer:)")  # case-sensitive
 _MARKDOWN = " \t*_`"
 _THOUSANDS = re.compile(r"(?<![\d,])\d{1,3}(?:,\d{2,3})*,\d{3}(?!\d)")
 _NUMBER = re.compile(r"(?:(?<![\w-])-)?\d+(?:\.\d+)?")
@@ -48,25 +56,25 @@ class ParsedAnswer:
     yes_and_no: bool = False
 
 
-def extract_final(reply: str) -> str | None:
-    """Text of the last `Final answer:` line, or the next non-empty line if that is empty."""
-    lines = reply.splitlines()
-    last = None
-    for i, line in enumerate(lines):
-        m = _MARKER.match(line)
-        if m:
-            last = (i, m.group(1))
-    if last is None:
-        return None
-    i, rest = last
-    rest = rest.strip(_MARKDOWN)
-    if rest:
-        return rest
-    for line in lines[i + 1 :]:
-        candidate = line.strip(_MARKDOWN)
-        if candidate:
-            return candidate
-    return None
+def _lines(reply: str) -> list[tuple[int, str]]:
+    """(start offset, line without its line break), split as `str.splitlines` does."""
+    pos, out = 0, []
+    for raw in reply.splitlines(keepends=True):
+        out.append((pos, raw.splitlines()[0] if raw.splitlines() else ""))
+        pos += len(raw)
+    return out
+
+
+def _last_marker_in_line(line: str) -> tuple[int, int] | None:
+    """(marker start, answer start) of the last marker in one line, or None."""
+    found = []
+    m = _MARKER.match(line)
+    if m:
+        found.append((0, m.start(1)))
+    for pattern in (_MID_SENTENCE, _MID_EXACT):
+        for m in pattern.finditer(line):
+            found.append((m.start(1), m.end(1)))
+    return max(found) if found else None
 
 
 @dataclass(frozen=True)
@@ -75,7 +83,8 @@ class FinalSpan:
 
     start: int  # reply[start:end] == extract_final(reply)
     end: int
-    line_start: int  # start of the line with the marker; text before it precedes the final line
+    line_start: int  # start of the line with the marker
+    marker_start: int  # where the marker begins; text before it precedes the final answer
 
     def core(self, reply: str) -> tuple[int, int]:
         """The span without trailing punctuation or markdown ('**Paris**.' -> 'Paris')."""
@@ -92,20 +101,16 @@ def _is_punct(ch: str) -> bool:
 
 
 def final_answer_span(reply: str) -> FinalSpan | None:
-    """Same rule as `extract_final`, returning positions instead of text (DESIGN.md 5.5)."""
-    pos = 0
-    lines: list[tuple[int, str]] = []  # (start offset, line without its line break)
-    for raw in reply.splitlines(keepends=True):
-        lines.append((pos, raw.splitlines()[0] if raw.splitlines() else ""))
-        pos += len(raw)
+    """Position of the final answer: after the last marker (see module docstring)."""
+    lines = _lines(reply)
     last = None
-    for i, (start, line) in enumerate(lines):
-        m = _MARKER.match(line)
-        if m:
-            last = (i, start, m)
+    for i, (offset, line) in enumerate(lines):
+        hit = _last_marker_in_line(line)
+        if hit:
+            last = (i, offset, hit)
     if last is None:
         return None
-    i, line_start, m = last
+    i, line_start, (marker, answer) = last
 
     def stripped(offset: int, text: str) -> tuple[int, int] | None:
         lo, hi = 0, len(text)
@@ -115,15 +120,21 @@ def final_answer_span(reply: str) -> FinalSpan | None:
             hi -= 1
         return (offset + lo, offset + hi) if hi > lo else None
 
-    found = stripped(line_start + m.start(1), m.group(1))
+    found = stripped(line_start + answer, lines[i][1][answer:])
     if found is None:
-        for start, line in lines[i + 1 :]:
-            found = stripped(start, line)
+        for offset, line in lines[i + 1 :]:
+            found = stripped(offset, line)
             if found is not None:
                 break
     if found is None:
         return None
-    return FinalSpan(start=found[0], end=found[1], line_start=line_start)
+    return FinalSpan(found[0], found[1], line_start=line_start, marker_start=line_start + marker)
+
+
+def extract_final(reply: str) -> str | None:
+    """Text after the last final-answer marker, or the next non-empty line if that is empty."""
+    span = final_answer_span(reply)
+    return None if span is None else reply[span.start : span.end]
 
 
 def normalise(text: str, remove_articles: bool = True) -> str:

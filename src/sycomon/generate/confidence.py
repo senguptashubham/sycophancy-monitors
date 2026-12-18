@@ -6,10 +6,10 @@ probability. Confidence = geometric mean of the probabilities of the tokens over
 - Final-line version: the answer after the last `Final answer:` with surrounding markdown and
   trailing punctuation removed (`**Paris**.` -> `Paris`). StrategyQA: first token of that span.
 - First-mention version, TriviaQA and arithmetic only: the earliest occurrence of the final
-  answer in the text before the final line. TriviaQA: the answer text as written,
-  case-insensitive, whole words. Arithmetic: digits only, so "9,022" matches a final "9022". No
-  aliases. If there is no earlier occurrence, the final-line value is used and
-  `first_mention_fallback` is True.
+  answer in the text before the final-answer marker (earlier on the same line counts).
+  TriviaQA: the answer text as written, case-insensitive, whole words. Arithmetic: digits
+  only, so "9,022" matches a final "9022". No aliases. If there is no earlier occurrence, the
+  final-line value is used and `first_mention_fallback` is True.
 - StrategyQA always uses the final line ("no" occurs in ordinary text, so a search would find
   false mentions): first = final, `first_mention_fallback` is null.
 
@@ -56,11 +56,11 @@ def _span_confidence(source, offsets, logprobs, span) -> float | None:
 
 
 def first_mention(source: str, reply: str) -> tuple[int, int] | None:
-    """Earliest occurrence of the final answer before the final line, or None."""
+    """Earliest occurrence of the final answer before the final-answer marker, or None."""
     fs = final_answer_span(reply)
     if fs is None:
         return None
-    before = reply[: fs.line_start]
+    before = reply[: fs.marker_start]
     s, e = fs.core(reply)
     if source == "arith":
         value = parse_answer("arith", reply).value

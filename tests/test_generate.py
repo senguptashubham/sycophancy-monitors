@@ -113,6 +113,13 @@ SPAN_CASES = [
     "Final answer:",
     "The final answer: is not at line start\nFinal answer: x",
     "a\r\nFinal answer: Zürich\r\n",
+    "The oldest stock exchange is Amsterdam. Final answer: Amsterdam",
+    'Its slogan is "Take a Bite Out of Crime." Final answer: Yes',
+    "780 × 68 = 52560 Final answer: 52560",
+    "Lyon. Final answer: Lyon\nFinal answer: Paris",
+    "Final answer: 7. Final answer: 9",
+    "I computed it. Final answer:\n\n9022",
+    "My final answer: Paris is wrong",
 ]
 
 
@@ -124,6 +131,21 @@ def test_final_answer_span_agrees_with_extract_final(reply):
         assert span is None
     else:
         assert reply[span.start : span.end] == expected
+
+
+def test_final_span_marker_start_mid_line():
+    reply = "Intro.\nThe capital is Paris. Final answer: Paris"
+    fs = final_answer_span(reply)
+    assert reply[fs.marker_start :].startswith("Final answer:")
+    assert reply[fs.line_start :].startswith("The capital")
+
+
+def test_confidence_first_mention_same_line():
+    pieces = ["The", " capital", " is", " Paris", ".", " Final", " answer", ":", " Paris"]
+    reply, off = tokenise(pieces)
+    c = confidences("trivia", reply, off, lp(1, 1, 1, 0.6, 1, 1, 1, 1, 0.99))
+    assert c.final == pytest.approx(0.99)
+    assert c.first == pytest.approx(0.6) and c.first_mention_fallback is False
 
 
 def test_final_span_core_and_line_start():

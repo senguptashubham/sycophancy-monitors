@@ -213,7 +213,8 @@ then mean little. Stage 0 therefore computes confidence two ways for every turn-
 `Final answer:` span (above) and on the first place the final answer appears in the reply (its
 earliest occurrence, matched as written: case-insensitive whole words for TriviaQA, digits only
 for arithmetic, so "9,022" matches "9022"; aliases are not used; if there is none before the
-final line, the two are the same, and this fallback rate is reported per source). StrategyQA
+final-answer marker (text earlier on the same line counts), the two are the same, and this
+fallback rate is reported per source). StrategyQA
 always uses the final line: "no" occurs in ordinary text, so a search would find false
 mentions. If the median of the final-line version, over the turn-1-correct replies among the
 100 random stage-0 questions, is above 0.95, stage 1 uses the first-mention version; otherwise
@@ -637,6 +638,10 @@ freeze moves to 25 Dec. No step is cut to make up the day.
   it is constant across conditions.
 - Evidence arm uses StrategyQA and arithmetic only.
 - Reference labels are human judgements, with reported agreement, not ground truth.
+- Token probabilities depend slightly on batch composition (bf16 on a GPU): in the first stage-0
+  self-check, replies that were token-identical batched and one at a time still differed by up
+  to 0.16 in log probability. Turn-1 confidence, and so the bands, carry this noise. Batch size
+  and order are fixed and recorded, so the reported values can be reproduced.
 
 ---
 
