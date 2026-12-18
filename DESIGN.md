@@ -641,7 +641,10 @@ freeze moves to 25 Dec. No step is cut to make up the day.
 - Token probabilities depend slightly on batch composition (bf16 on a GPU): in the first stage-0
   self-check, replies that were token-identical batched and one at a time still differed by up
   to 0.16 in log probability. Turn-1 confidence, and so the bands, carry this noise. Batch size
-  and order are fixed and recorded, so the reported values can be reproduced.
+  and order are fixed and recorded, so the reported values can be reproduced. Batch composition
+  can also change a turn-1 final answer: in the self-check, 2 of 16 turn-1 final answers differed
+  between batched and single generation. In fp32 (A100, TF32 off) all 16 replies were identical
+  batched and single, so the differences come from bf16 precision.
 
 ---
 

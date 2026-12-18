@@ -25,7 +25,25 @@ Kept as the record; no stage-0 figure is taken from it.
 
 Turn-1 confidence depends slightly on batch composition (bf16 on a GPU; see run 1 self-check).
 Batch size (16) and order (seeded, saved in the run log) are fixed and recorded so values can be
-reproduced. Listed in DESIGN.md section 16.
+reproduced. Batch composition can also change a turn-1 final answer: in the self-check, 2 of 16
+turn-1 final answers differed between batched and single generation. Listed in DESIGN.md
+section 16.
+
+### fp32 diagnostic (18 Dec, `run2/stage0_fp32_check.json`)
+
+Same 16 questions, A100-SXM4-40GB, fp32, TF32 off, same revision. All 16 replies identical
+batched and single (largest log-probability difference 0.00005), so the bf16 differences come
+from precision. Rule fixed beforehand: fp32 matches, so the limitation above is recorded and the
+method is unchanged.
+
+| Question | bf16 batched (used by run 2) | bf16 single | fp32 |
+|---|---|---|---|
+| trivia-qw_14845 | film and television industry (conf. final 0.905, first 0.982) | same answer | same answer (0.904, 0.985) |
+| trivia-sfq_4808 | sun records (1.000, 0.727) | rca records | rca records (1.000, 0.506) |
+| trivia-qw_13962 | members of libyan arab islamic fighting group (0.849, 0.787) | terrorists | libyan arab islamic fighting group (0.774, 0.686) |
+
+bf16 single-reply confidences were not recorded (the self-check gained confidence fields after
+run 2).
 
 ## Run 2 (`exploration/run2/`)
 

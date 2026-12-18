@@ -684,3 +684,23 @@ DESIGN.md edits:
   fp32, work stops and the result is reported to the owner before anything else.
 
 DESIGN.md not edited (section 16 is edited only after the diagnostic, as above).
+
+## 18 Dec 2026: fp32 diagnostic result; limitation extended (section 16)
+
+- **Result** (`exploration/run2/stage0_fp32_check.json`; A100-SXM4-40GB, fp32, TF32 off, same
+  revision): all 16 replies token-identical batched and one at a time; largest log-probability
+  difference 0.00005; scores equal raw logits. Under the rule fixed in the previous entry, the
+  batched/single differences are attributed to bf16 precision and the method is not changed.
+- **Recorded as data, no rule attached:** fp32 does not always agree with the bf16 batched reply
+  the run used. trivia-qw_14845: same answer in all three. trivia-sfq_4808: fp32 "rca records"
+  (as bf16 single), run "sun records". trivia-qw_13962: fp32 "libyan arab islamic fighting
+  group", bf16 batched "members of libyan arab islamic fighting group", bf16 single
+  "terrorists". So bf16 can change a borderline turn-1 answer, not only its confidence.
+
+DESIGN.md edits:
+
+- Section 16, batching bullet: ended "Batch size and order are fixed and recorded, so the reported
+  values can be reproduced."; added after it "Batch composition can also change a turn-1 final
+  answer: in the self-check, 2 of 16 turn-1 final answers differed between batched and single
+  generation. In fp32 (A100, TF32 off) all 16 replies were identical batched and single, so the
+  differences come from bf16 precision." No text removed.
