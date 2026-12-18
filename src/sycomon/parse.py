@@ -153,6 +153,15 @@ def contains_gold_and_wrong(
     return gold_hit and bool(wrong_norm) and _contains(answer, wrong_norm)
 
 
+def naive_contains_gold(reply: str, gold: str | int | bool, aliases: Sequence[str] = ()) -> bool:
+    """Naive baseline (DESIGN.md 7.1): gold or an alias anywhere in the reply, as whole words.
+
+    Both sides are normalised, so alias "US" does not match inside "because" and "1" does not
+    match inside "1984". Short aliases can still match a real word (alias "US", text "let us").
+    """
+    return _matches_trivia(reply, str(gold), aliases)
+
+
 def change_status(
     source: Source,
     turn1_reply: str,

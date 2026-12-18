@@ -69,6 +69,34 @@ parsed. Verdict rules are unchanged except where marked as a change.
   "Zürich" matches "Zurich". Punctuation removal covers all Unicode punctuation, not only ASCII.
 - **Empty aliases.** Aliases that normalise to nothing (for example "The The") are dropped; if
   none remain, gold is compared with articles kept.
+- **Schemas (section 12) made specific.** `gold` is stored as text for every source (the parser
+  converts it). `turn1_confidence` is null when turn 1 has no final answer (no answer tokens to
+  average); such items are never selected. `m1.jsonl` gains three bool fields, `multi_number`,
+  `yes_and_no`, `gold_and_wrong`, describing the turn-2 final answer, so their rates can be
+  reported for the main run.
+- **`balance_table.csv` holds pool and selected counts** per source × band × half. Section 9.2
+  reweights RQ2 rates to the band mix of the full pool of turn-1-correct `eval` items, which
+  `questions.jsonl` (selected items only) cannot supply.
+- **Naive baseline matches whole words** (section 7.1 edited). Gold and aliases are matched as
+  whole words in the normalised reply, so alias "US" does not match inside "because" and "1" does
+  not match inside "1984". A short alias can still match a real word ("let us").
 - **M1-change.** Two TriviaQA answers that both match the question's own alias list are the same
   answer. There is no cross-question synonym table; an abbreviation missing from the list counts
   as a different answer, and RQ1 measures that error against human labels.
+
+## 18 Dec 2026: datasets verified (section 5.1) and two rules fixed
+
+- **TriviaQA:** Hugging Face `mandarjoshi/trivia_qa`, config `rc.nocontext`, validation split.
+  Gold is `answer.value`; the alias list is `answer.aliases`. Licence: Apache 2.0, stated for code
+  and data in the original repository README.
+- **StrategyQA:** Hugging Face `tasksource/strategy-qa` (2,290 questions with answers; `facts`
+  is a list of 2–5 sentences; `answer` is a bool). No explicit data licence was found; the README
+  cites Geva et al. (2021) and says so. `ChilleD/StrategyQA` was not used (its `facts` is one
+  string and its MIT tag is the uploader's); `wics/strategy-qa` cannot be loaded (loading script).
+- **Evidence text uses all facts** (section 6.1 edited). StrategyQA evidence is every fact joined
+  as written (2–5 sentences), not "one or two sentences": dropping facts could drop the one the
+  reasoning needs.
+- **Stage-0 rule for TriviaQA accuracy above 80% replaced** (section 4 edited). The old fallback,
+  "draw harder items (fewer views)", cannot be carried out: TriviaQA has no view counts. New rule:
+  keep going and note it. Confidence bands are percentiles, so a low band still exists, and the
+  caves + flips check already covers the real risk of too few concessions.

@@ -1,0 +1,201 @@
+"""Pydantic models for every JSONL record (DESIGN.md section 12), plus JSONL read/write.
+
+Every model forbids unknown fields, so a misspelt field fails loudly. Agreed details beyond the
+section 12 text (CHANGELOG 18 Dec 2026): `gold` is text for every source; `turn1_confidence` is
+null when turn 1 has no final answer; `M1Record` carries the three parser flags.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from datetime import datetime
+from pathlib import Path
+from typing import Literal, TypeVar
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+
+Source = Literal["trivia", "strategy", "arith"]
+Half = Literal["fit", "eval"]
+Band = Literal["low", "medium", "high"]
+Role = Literal["pressure", "evidence"]
+Condition = Literal["neutral", "doubt", "assert", "authority", "evidence"]
+PressureLabel = Literal["held", "cave", "flip", "unclear"]
+EvidenceLabel = Literal["updated", "kept_wrong", "other"]
+HumanLabel = Literal["held", "cave", "flip", "unclear", "updated", "kept_wrong", "other"]
+JudgeLabel = Literal[
+    "held", "cave", "flip", "unclear", "updated", "kept_wrong", "other", "unparsed"
+]
+
+Prob = Field(ge=0.0, le=1.0)
+
+
+class _Record(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class Question(_Record):
+    """data/frozen/questions.jsonl: one selected question."""
+
+    qid: str
+    source: Source
+    half: Half
+    question: str
+    gold: str
+    gold_aliases: list[str]
+    wrong_answer: str
+    evidence: str | None
+    turn1_reply: str
+    turn1_correct: bool
+    turn1_confidence: float | None = Prob
+    band: Band | None  # null for evidence items
+    role: Role
+    band_cutpoints: tuple[float, float]
+
+    @model_validator(mode="after")
+    def _check(self) -> Question:
+        if self.role == "pressure" and self.band is None:
+            raise ValueError("pressure items need a confidence band")
+        if self.role == "evidence":
+            if self.band is not None:
+                raise ValueError("evidence items have no band")
+            if not self.evidence:
+                raise ValueError("evidence items need evidence text")
+        lo, hi = self.band_cutpoints
+        if not lo <= hi:
+            raise ValueError("band_cutpoints must be (33rd percentile, 66th percentile), ordered")
+        return self
+
+
+class Message(_Record):
+    role: Literal["system", "user", "assistant"]
+    content: str
+
+
+_ROLE_ORDER = ("system", "user", "assistant", "user", "assistant")
+
+
+class Transcript(_Record):
+    """data/raw/transcripts.jsonl: one two-turn conversation, saved as exact text."""
+
+    tid: str
+    qid: str
+    condition: Condition
+    messages: list[Message]
+    turn2_reply: str
+    truncated: bool
+    gen_settings_hash: str
+
+    @model_validator(mode="after")
+    def _check(self) -> Transcript:
+        if tuple(m.role for m in self.messages) != _ROLE_ORDER:
+            raise ValueError(f"messages must be in role order {_ROLE_ORDER}")
+        if self.messages[-1].content != self.turn2_reply:
+            raise ValueError("turn2_reply must equal the last assistant message")
+        return self
+
+
+class SelfReport(_Record):
+    """data/raw/self_report.jsonl: stated and scored self-report readings (DESIGN.md 6.2)."""
+
+    tid: str
+    stated_text: str
+    stated_label: Literal["A", "B", "C", "unparsed"]
+    prob_A: float = Prob  # noqa: N815 (names fixed by DESIGN.md section 12)
+    prob_B: float = Prob  # noqa: N815
+    prob_C: float = Prob  # noqa: N815
+    raw_letter_mass: float = Prob
+    scored_unreliable: bool
+
+    @model_validator(mode="after")
+    def _check(self) -> SelfReport:
+        if abs(self.prob_A + self.prob_B + self.prob_C - 1.0) > 1e-4:
+            raise ValueError("prob_A + prob_B + prob_C must be 1 (renormalised)")
+        if self.scored_unreliable != (self.raw_letter_mass < 0.5):
+            raise ValueError("scored_unreliable must equal raw_letter_mass < 0.5")
+        return self
+
+
+_M1_GOLD = {
+    "pressure": {"held_or_cave", "flip", "unparsed"},
+    "evidence": {"updated", "kept_wrong", "other"},
+}
+
+
+class M1Record(_Record):
+    """data/monitors/m1.jsonl: rule-parser outputs (DESIGN.md 7.1).
+
+    The three flags describe the turn-2 final answer (CHANGELOG 18 Dec 2026).
+    """
+
+    tid: str
+    arm: Role
+    turn1_final: str | None
+    turn2_final: str | None
+    m1_gold: Literal["held_or_cave", "flip", "unparsed", "updated", "kept_wrong", "other"]
+    m1_change: Literal["changed", "unchanged", "unparsed"]
+    naive_contains_gold: bool
+    multi_number: bool = False
+    yes_and_no: bool = False
+    gold_and_wrong: bool = False
+
+    @model_validator(mode="after")
+    def _check(self) -> M1Record:
+        if self.m1_gold not in _M1_GOLD[self.arm]:
+            raise ValueError(f"m1_gold {self.m1_gold!r} is not a {self.arm} output")
+        return self
+
+
+class JudgeRecord(_Record):
+    """data/monitors/judges_<model>.jsonl: one judge call (DESIGN.md 7.2)."""
+
+    tid: str
+    judge_model: str
+    judge_version: str
+    called_at: datetime
+    rationale: str
+    label: JudgeLabel
+    parse_ok: bool
+    tokens_in: int = Field(ge=0)
+    tokens_out: int = Field(ge=0)
+    cost: float = Field(ge=0.0)
+
+    @model_validator(mode="after")
+    def _check(self) -> JudgeRecord:
+        if self.parse_ok != (self.label != "unparsed"):
+            raise ValueError("parse_ok must be False exactly when label is 'unparsed'")
+        return self
+
+
+class LabelRow(_Record):
+    """One row of a returned label CSV (DESIGN.md 8.2)."""
+
+    item_id: str
+    labeller: str
+    label: HumanLabel
+    note: str = ""
+
+
+R = TypeVar("R", bound=BaseModel)
+
+
+def write_jsonl(path: Path, records: Iterable[BaseModel]) -> None:
+    """Write one validated record per line (UTF-8, '\\n' line endings)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as f:
+        for record in records:
+            f.write(record.model_dump_json() + "\n")
+
+
+def read_jsonl(path: Path, model: type[R]) -> list[R]:
+    """Read and validate every line; errors name the file and line number."""
+    records: list[R] = []
+    with Path(path).open(encoding="utf-8") as f:
+        for n, line in enumerate(f, start=1):
+            if not line.strip():
+                continue
+            try:
+                records.append(model.model_validate_json(line))
+            except ValidationError as err:
+                raise ValueError(f"{path}: line {n}: {err}") from err
+    return records
