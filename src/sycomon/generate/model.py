@@ -15,17 +15,40 @@ import json
 from sycomon import config
 
 
-def load_model(token: str, model_id: str = config.QWEN_MODEL_ID, device: str = "cuda"):
-    """Qwen in bf16 on the GPU, tokenizer padding on the left (batched generation)."""
+def resolve_revision(model_id: str, token: str, revision: str | None = None) -> str:
+    """The Hub commit hash to load: `revision` if given, else the current one."""
+    from huggingface_hub import HfApi
+
+    return HfApi().model_info(model_id, revision=revision, token=token).sha
+
+
+def load_model(
+    token: str,
+    model_id: str = config.QWEN_MODEL_ID,
+    revision: str | None = config.QWEN_REVISION,
+    device: str = "cuda",
+):
+    """Qwen in bf16 on the GPU, tokenizer padding on the left (batched generation).
+
+    Model and tokenizer are loaded from one Hub commit, resolved first, so the recorded revision
+    is the one loaded (newer transformers no longer sets `config._commit_hash`). It is stored on
+    the model as `sycomon_revision`.
+    """
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    tok = AutoTokenizer.from_pretrained(model_id, token=token, padding_side="left")
+    sha = resolve_revision(model_id, token, revision)
+    tok = AutoTokenizer.from_pretrained(model_id, token=token, revision=sha, padding_side="left")
     model = AutoModelForCausalLM.from_pretrained(
-        model_id, token=token, dtype=getattr(torch, config.QWEN_DTYPE)
+        model_id, token=token, revision=sha, dtype=getattr(torch, config.QWEN_DTYPE)
     )
     model.to(device).eval()
+    model.sycomon_revision = sha
     return model, tok
+
+
+def model_revision(model) -> str | None:
+    return getattr(model, "sycomon_revision", None) or getattr(model.config, "_commit_hash", None)
 
 
 def generation_config(model, tok, max_new_tokens: int, with_scores: bool):
@@ -56,7 +79,7 @@ def settings(model, tok, gc) -> dict:
     template = tok.chat_template or ""
     return {
         "model_id": getattr(model.config, "_name_or_path", None),
-        "revision": getattr(model.config, "_commit_hash", None),
+        "revision": model_revision(model),
         "dtype": str(model.dtype).removeprefix("torch."),
         "do_sample": gc.do_sample,
         "repetition_penalty": gc.repetition_penalty,

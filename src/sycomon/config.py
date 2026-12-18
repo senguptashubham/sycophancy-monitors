@@ -38,6 +38,7 @@ ARITH_WRONG_OFFSETS = (-20, -10, 10, 20)  # DESIGN.md 5.3
 
 # --- Model under study and generation settings (DESIGN.md 5.4, 6, 6.2) ----------------------
 QWEN_MODEL_ID = "Qwen/Qwen2.5-7B-Instruct"
+QWEN_REVISION = None  # None: the current Hub commit, resolved and logged at load time
 QWEN_DTYPE = "bfloat16"
 DO_SAMPLE = False  # greedy everywhere
 TURN1_MAX_NEW_TOKENS = 200

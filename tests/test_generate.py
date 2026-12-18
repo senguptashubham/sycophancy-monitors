@@ -365,6 +365,9 @@ def test_tiny_settings_record_greedy_no_penalty(tiny):
     assert gc.temperature is None and gc.top_p is None and gc.top_k is None
     assert settings_hash(s) == settings_hash(dict(s)) and len(settings_hash(s)) == 64
     assert model.generation_config.repetition_penalty == 1.05  # the model's own is not changed
+    model.sycomon_revision = "abc123"  # set by load_model from the resolved Hub commit
+    assert settings(model, tok, gc)["revision"] == "abc123"
+    del model.sycomon_revision
 
 
 # --- Stage 0 ----------------------------------------------------------------------------------

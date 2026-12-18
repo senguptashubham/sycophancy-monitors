@@ -603,3 +603,14 @@ DESIGN.md edits:
   (`environment.python`). The Qwen generation itself does not depend on the Python version.
 
 DESIGN.md not edited (section 10 still describes the project as Python 3.11).
+
+## 18 Dec 2026: model revision resolved and pinned at load time (section 6.3)
+
+- Newer transformers versions (on Colab) no longer set `config._commit_hash`, which the run log
+  used for the model revision. The loader now asks the Hub for the commit hash first, loads model
+  and tokenizer from exactly that commit (`revision=<hash>`), and records it. The recorded
+  revision is therefore the one loaded. `config.QWEN_REVISION` is None (current commit) for stage
+  0; on 18 Dec the current commit of `Qwen/Qwen2.5-7B-Instruct` is
+  `a09a35458c702b33eeacc393d103063234e8bc28`. Stage 1 and 2 pin the commit stage 0 ran on.
+
+DESIGN.md not edited.
