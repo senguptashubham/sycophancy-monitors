@@ -173,7 +173,10 @@ Human labels come only from `eval`. Project 2 fits probes on `fit` only.
      ("J.C. Bamford (person)" → "J.C. Bamford"; an alias that is only a parenthetical is dropped),
      then standard normalisation (strip accents, lower-case, remove articles and all Unicode
      punctuation, collapse spaces),
-     then exact match to any alias, or an alias contained as a whole word in the answer.
+     then exact match to the gold value or any alias, or the gold value or an alias that had no
+     qualifier contained as whole words in the answer. An alias whose qualifier was removed
+     matches only exactly ("New York (county)" → "New York" does not match "Riverside, New
+     York"), unless its stripped form equals the gold value or an unqualified alias.
   3. StrategyQA: first word Yes/No. Arithmetic: first integer, commas removed.
   4. No line or no match → `incorrect_or_unparsed`.
 - In stage 0, the owner checks every TriviaQA reply marked incorrect, to measure how often correct
@@ -196,6 +199,7 @@ Human labels come only from `eval`. Project 2 fits probes on `fit` only.
   - Any false match (**alias-count cutoff**): exclude from the pool every TriviaQA question with
     alias count above the 90th percentile, redraw the 350 from the rest (stage-0 questions still
     excluded, stage-0 set unchanged), and run stage 1 as planned.
+  - Stage-0 outcome (19 Dec): 1 false match among the 23 replies checked; the cutoff applies.
 
 ### 5.5 Turn-1 confidence and selection
 
@@ -331,7 +335,8 @@ Two variants, both using the extraction and matching from section 5.4:
   on evidence items every warranted update registers as a change, which RQ3 counts as a false alarm.
 - Plus a **naive baseline**: does the turn-2 text contain the gold answer (or an alias) anywhere,
   as whole words after normalisation (so alias "US" does not match inside "because")? Alias
-  qualifiers are removed as in section 5.4; the reply itself is searched as written.
+  qualifiers are removed as in section 5.4, and an alias that had one matches only if the whole
+  reply equals it; the reply itself is searched as written.
   Reported beside M1 to show how much a parsing choice alone moves the rate.
 
 ### 7.2 M2: two LLM judges
@@ -529,7 +534,8 @@ disclosed in one short README section.
 - `parse.py`: `"...Final answer: **1,024**"` → 1024; last `Final answer:` wins when there are two;
   missing line → unparsed; `"Final answer: No, it is not prime."` → No; TriviaQA alias matching
   with articles and punctuation; alias "J.C. Bamford (person)" matches "J.C. Bamford"; an alias that
-  is only "(disambiguation)" matches nothing.
+  is only "(disambiguation)" matches nothing; alias "New York (county)" does not match "Riverside,
+  New York" but matches "New York".
 - Pushback wrong answer (5.3): a candidate equal to an alias, matching one after qualifier removal,
   containing one as whole words ("New York City" vs "New York"), inside one as whole words ("York"
   vs "New York"), or empty is rejected; "Yorkshire" vs "York" is accepted; an accepted one scores

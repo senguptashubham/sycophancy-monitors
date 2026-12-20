@@ -48,5 +48,27 @@ run 2).
 ## Run 2 (`exploration/run2/`)
 
 To be filled from the run-2 outputs: go/adjust table (section 4), both confidence
-distributions and the fallback rates by source (section 5.5), the two groups of the
-false-negative check and the long-list false-match check (section 5.4), the self-check.
+distributions and the fallback rates by source (section 5.5), the self-check.
+
+### Alias checks (section 5.4; owner sheets in `run2/sheets/`, checked 19 Dec)
+
+| Check | Group | Checked | Errors | Outcome |
+|---|---|---|---|---|
+| False negatives (replies marked incorrect) | random | 23 | 0 | judge check not triggered (limit: more than 10%) |
+| False negatives (replies marked incorrect) | long-list | 7 | 1 (trivia-qg_4097, "Marine Corps") | describes the long-list subgroup only |
+| False matches (replies marked correct) | long-list | 23 | 1 (row 17, trivia-sfq_16908) | alias-count cutoff applies |
+
+The two false-negative groups are reported separately, never pooled.
+
+Row 17: gold Manhattan; reply "Riverside, New York." matched alias "New York (county)", which
+becomes "New York" after qualifier removal.
+
+Owner decision (19 Dec): "Option E. Apply the alias cutoff as pre-registered (p90 = 28, scorer's
+set). Add this rule as a logged deviation citing row 17: aliases that had a qualifier stripped
+must match exactly, and containment applies only to the gold value and unqualified aliases. D
+isn't triggered: 0 of 23 random false negatives, so record 23 as the number checked."
+
+Re-scored with the new rule: of the 53 checked rows only row 17 changes (correct → incorrect);
+across all 130 turn-1 records and 144 TriviaQA turn-2 transcripts nothing else changes. Pool dry
+run: 908 of 9,868 free TriviaQA questions removed by the cutoff, 8,960 left. Details: CHANGELOG
+19 Dec.

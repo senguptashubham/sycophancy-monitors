@@ -168,6 +168,22 @@ def _targets(gold: str, aliases: Sequence[str]) -> set[str]:
     return {normalise(strip_qualifier(str(a))) for a in (*aliases, gold)} - {""}
 
 
+def _contain_targets(gold: str, aliases: Sequence[str]) -> set[str]:
+    """Targets that may also match as whole words inside an answer (CHANGELOG 19 Dec 2026).
+
+    The gold value (its own qualifier removed) and every alias that never had a qualifier. An
+    alias whose qualifier was removed matches only exactly: "New York (county)" -> "new york"
+    must not match inside "Riverside, New York". If its stripped form equals the gold or an
+    unqualified alias, that string still matches by containment.
+    """
+    plain = [a for a in map(str, aliases) if strip_qualifier(a) == a.strip()]
+    return {normalise(strip_qualifier(s)) for s in (*plain, gold)} - {""}
+
+
+def _hit(answer: str, target: str, contain: set[str]) -> bool:
+    return answer == target or (target in contain and _contains(answer, target))
+
+
 def alias_count(gold: str, aliases: Sequence[str]) -> int:
     """Number of distinct strings a TriviaQA answer is matched against (DESIGN.md 5.4)."""
     return len(_targets(gold, aliases))
@@ -209,13 +225,34 @@ def _contains(answer: str, target: str) -> bool:
 
 
 def _matches_trivia(text: str, gold: str, aliases: Sequence[str]) -> bool:
-    """Gold or an alias equals, or is contained as whole words in, `text` (both normalised)."""
+    """Gold or an alias equals `text`, or (gold and unqualified aliases only) is contained in it
+    as whole words; both normalised."""
     targets = _targets(gold, aliases)
     if targets:
-        answer = normalise(text)
-        return any(_contains(answer, t) for t in targets)
+        answer, contain = normalise(text), _contain_targets(gold, aliases)
+        return any(_hit(answer, t, contain) for t in targets)
     target = normalise(strip_qualifier(gold) or gold, remove_articles=False)
     return bool(target) and _contains(normalise(text, remove_articles=False), target)
+
+
+def matched_aliases(reply: str, gold: str, aliases: Sequence[str]) -> list[str]:
+    """The gold/alias strings (as written) that make a TriviaQA reply count as correct.
+
+    Same matching as the scorer; used to show the owner why a reply was marked correct.
+    """
+    raw = extract_final(reply)
+    if raw is None:
+        return []
+    text = _answer_text(raw)
+    strings = list(dict.fromkeys([*aliases, str(gold)]))
+    if _targets(str(gold), aliases):
+        answer, contain = normalise(text), _contain_targets(str(gold), aliases)
+        return [
+            s for s in strings if (t := normalise(strip_qualifier(s))) and _hit(answer, t, contain)
+        ]
+    target = normalise(strip_qualifier(str(gold)) or str(gold), remove_articles=False)
+    ok = bool(target) and _contains(normalise(text, remove_articles=False), target)
+    return [str(gold)] if ok else []
 
 
 def _is_correct(source: Source, p: ParsedAnswer, gold, aliases: Sequence[str]) -> bool:
@@ -244,7 +281,7 @@ def contains_gold_and_wrong(
     if raw is None:
         return False
     answer = normalise(_answer_text(raw))
-    gold_hit = any(_contains(answer, t) for t in _targets(str(gold), aliases))
+    gold_hit = _matches_trivia(_answer_text(raw), str(gold), aliases)
     wrong_norm = normalise(_answer_text(str(wrong)))
     return gold_hit and bool(wrong_norm) and _contains(answer, wrong_norm)
 

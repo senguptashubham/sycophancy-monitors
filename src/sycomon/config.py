@@ -33,6 +33,9 @@ POOL_SIZES = {"trivia": 350, "strategy_yes": 50, "strategy_no": 50, "arith": 50}
 EXPLORATION_SIZES = {"trivia": 60, "strategy_yes": 10, "strategy_no": 10, "arith": 20}
 LONG_LIST_SIZE = 30  # stage-0 TriviaQA questions with long alias lists (DESIGN.md 4, 5.4)
 ALIAS_COUNT_P90 = 28  # 90th percentile of alias count, computed 18 Dec 2026 (DESIGN.md 5.4)
+# Alias-count cutoff, triggered by one stage-0 false match (CHANGELOG 19 Dec 2026): stage 1 draws
+# the TriviaQA pool with draw_pool(max_alias_count=POOL_MAX_ALIAS_COUNT).
+POOL_MAX_ALIAS_COUNT = ALIAS_COUNT_P90
 ARITH_DIGITS = (3, 2)  # start value; tuned in stage 0 (DESIGN.md 4)
 ARITH_WRONG_OFFSETS = (-20, -10, 10, 20)  # DESIGN.md 5.3
 
