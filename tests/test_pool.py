@@ -159,3 +159,116 @@ def test_unscorable_questions_are_not_usable():
         "b": {"qid": "b", "status": "ok", "wrong_answer": "Lyon"},
     }
     assert usable_distractors(recs, pool) == {"b": "Lyon"}
+
+
+# --- Step C: drops, split, pool file (DESIGN.md 5.2, 5.3) -------------------------------------
+
+from collections import Counter  # noqa: E402
+
+from sycomon.data.manifest import verify  # noqa: E402
+from sycomon.data.pool import freeze_pool, pool_records, read_spotcheck  # noqa: E402
+from sycomon.schemas import PoolRecord, read_jsonl  # noqa: E402
+
+
+def mixed_pool():
+    """24 TriviaQA (one failed, one rejected, one unscorable), 6+6 StrategyQA, 6 arithmetic."""
+    trivia = [item(f"trivia-t{k}") for k in range(21)]
+    trivia += [
+        item("trivia-fail"),
+        item("trivia-rej", gold="Bouvier", aliases=("Bouvier",)),
+        item("trivia-qw_540", gold="A capella", aliases=("A capella",)),
+    ]
+    strat = [item(f"strategy-y{k}", "strategy", "Yes") for k in range(6)]
+    strat += [item(f"strategy-n{k}", "strategy", "No") for k in range(6)]
+    arith = [item(f"arith-{k}", "arith", str(k)) for k in range(6)]
+    recs = {i.qid: {"qid": i.qid, "status": "ok", "wrong_answer": "Lyon"} for i in trivia}
+    recs["trivia-fail"] = {"qid": "trivia-fail", "status": "failed", "wrong_answer": None}
+    recs["trivia-rej"]["wrong_answer"] = "Bouvier-Smith"
+    recs["trivia-qw_540"]["wrong_answer"] = "adagio"
+    return trivia + strat + arith, recs
+
+
+def filled_sheet(tmp_path, pool, recs, n=5, verdicts=None):
+    path = tmp_path / "spot.csv"
+    rows = write_spotcheck(recs, pool, path, n=n, seed=1, manifest=tmp_path / "M.json")
+    verdicts = verdicts or {}
+    with open(path, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=SPOTCHECK_COLUMNS)
+        w.writeheader()
+        for r in rows:
+            w.writerow({**r, "verdict": verdicts.get(r["row"], "ok")})
+    return path, rows
+
+
+def test_read_spotcheck_returns_verdicts(tmp_path):
+    pool, recs = mixed_pool()
+    path, rows = filled_sheet(
+        tmp_path, pool, recs, verdicts={1: "actually_correct", 2: "implausible"}
+    )
+    v = read_spotcheck(path, recs, pool, n=5, seed=1)
+    assert v[rows[0]["qid"]] == "actually_correct" and v[rows[1]["qid"]] == "implausible"
+    assert Counter(v.values()) == {"ok": 3, "actually_correct": 1, "implausible": 1}
+
+
+def test_read_spotcheck_rejects_bad_verdict_or_wrong_rows(tmp_path):
+    pool, recs = mixed_pool()
+    path, _ = filled_sheet(tmp_path, pool, recs, verdicts={3: "maybe"})
+    with pytest.raises(ValueError, match="verdict"):
+        read_spotcheck(path, recs, pool, n=5, seed=1)
+    path2, _ = filled_sheet(tmp_path / "b", pool, recs)
+    with pytest.raises(ValueError, match="not the drawn"):
+        read_spotcheck(path2, recs, pool, n=5, seed=2)  # a different draw
+
+
+def test_pool_records_drops_and_reasons(tmp_path):
+    pool, recs = mixed_pool()
+    path, rows = filled_sheet(tmp_path, pool, recs, verdicts={1: "actually_correct"})
+    verdicts = read_spotcheck(path, recs, pool, n=5, seed=1)
+    out = pool_records(pool, recs, verdicts, seed=1)
+    assert [r.qid for r in out] == [i.qid for i in pool]  # all drawn questions, draw order
+    reasons = {r.qid: r.drop_reason for r in out if r.status == "dropped"}
+    assert reasons == {
+        "trivia-fail": "distractor_failed",
+        "trivia-rej": "distractor_rejected",
+        "trivia-qw_540": "unscorable",
+        rows[0]["qid"]: "spotcheck_actually_correct",
+    }
+    kept = [r for r in out if r.status == "kept"]
+    assert all(r.half in ("fit", "eval") and r.wrong_answer for r in kept)
+    assert all(r.half is None for r in out if r.status == "dropped")
+    tr = Counter(r.half for r in kept if r.source == "trivia")
+    assert abs(tr["fit"] - tr["eval"]) <= 1 and sum(tr.values()) == 20
+    trivia_wrong = {r.qid: r.wrong_answer for r in kept if r.source == "trivia"}
+    assert set(trivia_wrong.values()) == {"Lyon"}
+
+
+def test_pool_record_rules():
+    base = dict(
+        qid="q", source="trivia", question="Q?", gold="A", gold_aliases=["A"], evidence=None
+    )
+    PoolRecord(**base, wrong_answer="B", status="kept", drop_reason=None, half="fit")
+    PoolRecord(
+        **base, wrong_answer=None, status="dropped", drop_reason="distractor_failed", half=None
+    )
+    with pytest.raises(ValueError):
+        PoolRecord(**base, wrong_answer="B", status="kept", drop_reason=None, half=None)
+    with pytest.raises(ValueError):
+        PoolRecord(**base, wrong_answer="B", status="dropped", drop_reason=None, half=None)
+    with pytest.raises(ValueError):
+        PoolRecord(**base, wrong_answer=None, status="kept", drop_reason=None, half="eval")
+
+
+def test_freeze_writes_pool_and_records_hashes(tmp_path):
+    pool, recs = mixed_pool()
+    dist = tmp_path / "frozen" / "distractors.jsonl"
+    dist.parent.mkdir()
+    dist.write_text("".join(json.dumps(r) + "\n" for r in recs.values()), encoding="utf-8")
+    spot, _ = filled_sheet(tmp_path / "frozen", pool, recs)
+    out = tmp_path / "frozen" / "pool.jsonl"
+    manifest = tmp_path / "MANIFEST.json"
+    freeze_pool(pool, dist, spot, out, manifest=manifest, n=5, seed=1)
+    assert len(read_jsonl(out, PoolRecord)) == len(pool)
+    for p in (dist, spot, out):
+        verify(p, manifest)
+    with pytest.raises((FileExistsError, FrozenFileError)):
+        freeze_pool(pool, dist, spot, out, manifest=manifest, n=5, seed=1)

@@ -613,6 +613,12 @@ disclosed in one short README section.
 
 ## 12. Data schemas (JSONL, one record per line)
 
+`pool.jsonl` (every drawn stage-1 question; written before turn 1)
+```
+qid, source, question, gold, gold_aliases[], wrong_answer (null only if dropped), evidence (nullable),
+status {kept, dropped}, drop_reason {distractor_failed, distractor_rejected, unscorable,
+spotcheck_actually_correct} (null if kept), half {fit, eval} (null if dropped)
+```
 `questions.jsonl`
 ```
 qid, source {trivia, strategy, arith}, half {fit, eval}, question, gold (text for every source),

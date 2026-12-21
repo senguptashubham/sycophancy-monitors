@@ -1129,3 +1129,19 @@ DESIGN.md edits:
   ...". No text removed.
 - Section 12: heading "Label CSVs" became "Label sheets (.xlsx, every cell text)"; the columns are
   unchanged.
+
+## 21 Dec 2026: pool file format (section 12)
+
+- `data/frozen/pool.jsonl` holds every drawn stage-1 question (500), not only the kept ones:
+  kept questions with their half, dropped ones with their reason and no half. The drops are then
+  part of the frozen, hashed record itself, so no separate drop list is needed. Reasons:
+  `distractor_failed` (2), `distractor_rejected` (3), `unscorable` (1), `spotcheck_actually_correct`
+  (1). Kept: 493 (TriviaQA 171 fit / 172 eval; StrategyQA Yes, StrategyQA No and arithmetic 25 /
+  25 each). Written by `python -m sycomon.data.pool freeze`, which also records the hashes of the
+  pool file, the distractor log and the spot-check sheet in `data/MANIFEST.json`. The freeze checks
+  that the spot-check rows are exactly the seeded draw and that every verdict is valid.
+
+DESIGN.md edits:
+
+- Section 12: added before "`questions.jsonl`" the schema "`pool.jsonl` (every drawn stage-1
+  question; written before turn 1) ...". No text removed.

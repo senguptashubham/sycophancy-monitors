@@ -33,6 +33,39 @@ class _Record(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+DropReason = Literal[
+    "distractor_failed",  # no valid wrong answer after 3 attempts (5.3)
+    "distractor_rejected",  # accepted at generation, rejected by the tightened check (5.3)
+    "unscorable",  # the matcher cannot score it reliably (data/pool.py UNSCORABLE)
+    "spotcheck_actually_correct",  # owner spot-check: the wrong answer is in fact correct (5.3)
+]
+
+
+class PoolRecord(_Record):
+    """data/frozen/pool.jsonl: every drawn stage-1 question, kept with its half or dropped with
+    its reason (DESIGN.md 5.1-5.3; CHANGELOG 21 Dec 2026)."""
+
+    qid: str
+    source: Source
+    question: str
+    gold: str
+    gold_aliases: list[str]
+    wrong_answer: str | None
+    evidence: str | None
+    status: Literal["kept", "dropped"]
+    drop_reason: DropReason | None
+    half: Half | None
+
+    @model_validator(mode="after")
+    def _check(self) -> PoolRecord:
+        if self.status == "kept":
+            if self.half is None or self.drop_reason is not None or not self.wrong_answer:
+                raise ValueError("kept items need a half and a wrong answer, and no drop reason")
+        elif self.half is not None or self.drop_reason is None:
+            raise ValueError("dropped items need a drop reason and no half")
+        return self
+
+
 class Question(_Record):
     """data/frozen/questions.jsonl: one selected question."""
 

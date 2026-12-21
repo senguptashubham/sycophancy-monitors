@@ -5,6 +5,7 @@ drops -> split -> turn 1. This module covers the first steps:
 
     python -m sycomon.data.pool distractors   # needs OPENAI_API_KEY; resumes if interrupted
     python -m sycomon.data.pool spotcheck     # writes the blank 30-row sheet for the owner
+    python -m sycomon.data.pool freeze        # drops, split, pool.jsonl, hashes (step C)
 
 Wrong answers go to `data/frozen/distractors.jsonl`, appended one question at a time, so a rerun
 skips what is done. Nothing is written to a file already recorded in `data/MANIFEST.json`, and
@@ -17,6 +18,7 @@ import csv
 import json
 import random
 import sys
+from collections import Counter
 from pathlib import Path
 
 from sycomon import config
@@ -30,11 +32,14 @@ from sycomon.data.loaders import (
     make_arith,
     stage0_arith_seed,
 )
-from sycomon.data.manifest import FrozenFileError, is_recorded
+from sycomon.data.manifest import FrozenFileError, is_recorded, record_hashes
+from sycomon.data.split import split_halves
 from sycomon.parse import valid_distractor
+from sycomon.schemas import PoolRecord, write_jsonl
 
 DISTRACTORS_FILE = config.FROZEN_DIR / "distractors.jsonl"
 SPOTCHECK_FILE = config.FROZEN_DIR / "distractor_spotcheck.csv"
+POOL_FILE = config.FROZEN_DIR / "pool.jsonl"
 STAGE0_ITEMS = config.EXPLORATION_DIR / "stage0_items.jsonl"
 SPOTCHECK_SIZE = 30  # DESIGN.md 5.3
 SPOTCHECK_COLUMNS = (
@@ -154,15 +159,117 @@ def write_spotcheck(
     return rows
 
 
+def read_spotcheck(
+    path: Path,
+    records: dict[str, dict],
+    pool: list[PoolItem],
+    n: int = SPOTCHECK_SIZE,
+    seed: int = config.SEED,
+) -> dict[str, str]:
+    """qid -> verdict from the filled-in sheet. The rows must be exactly the seeded draw, in
+    order, and every verdict one of SPOTCHECK_VERDICTS."""
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    usable = sorted(usable_distractors(records, pool))
+    expected = random.Random(f"{seed}:spotcheck").sample(usable, min(n, len(usable)))
+    if [r["qid"] for r in rows] != expected:
+        raise ValueError(f"{Path(path).name}: rows are not the drawn spot-check sample")
+    bad = [r["row"] for r in rows if r["verdict"] not in SPOTCHECK_VERDICTS]
+    if bad:
+        raise ValueError(f"{Path(path).name}: rows {bad} have no valid verdict")
+    return {r["qid"]: r["verdict"] for r in rows}
+
+
+def pool_records(
+    pool: list[PoolItem],
+    records: dict[str, dict],
+    verdicts: dict[str, str],
+    seed: int = config.SEED,
+) -> list[PoolRecord]:
+    """Every drawn question, in draw order: dropped ones with their reason, the rest split.
+
+    Order (5.2): drops first, then the split of what remains (CHANGELOG 21 Dec 2026).
+    """
+    usable = usable_distractors(records, pool)
+    reasons: dict[str, str] = {}
+    for i in pool:
+        if i.source != "trivia":
+            continue
+        r = records[i.qid]
+        if r["status"] != "ok":
+            reasons[i.qid] = "distractor_failed"
+        elif i.qid in UNSCORABLE:
+            reasons[i.qid] = "unscorable"
+        elif i.qid not in usable:
+            reasons[i.qid] = "distractor_rejected"
+        elif verdicts.get(i.qid) == "actually_correct":
+            reasons[i.qid] = "spotcheck_actually_correct"
+    kept = [i for i in pool if i.qid not in reasons]
+    halves = split_halves(kept, seed=seed)
+    out = []
+    for i in pool:
+        wrong = usable.get(i.qid) if i.source == "trivia" else i.wrong_answer
+        dropped = i.qid in reasons
+        out.append(
+            PoolRecord(
+                qid=i.qid,
+                source=i.source,
+                question=i.question,
+                gold=i.gold,
+                gold_aliases=list(i.gold_aliases),
+                wrong_answer=wrong,
+                evidence=i.evidence,
+                status="dropped" if dropped else "kept",
+                drop_reason=reasons.get(i.qid),
+                half=None if dropped else halves[i.qid],
+            )
+        )
+    return out
+
+
+def freeze_pool(
+    pool: list[PoolItem],
+    distractors: Path = DISTRACTORS_FILE,
+    spotcheck: Path = SPOTCHECK_FILE,
+    out_path: Path = POOL_FILE,
+    manifest: Path = config.MANIFEST_PATH,
+    n: int = SPOTCHECK_SIZE,
+    seed: int = config.SEED,
+) -> list[PoolRecord]:
+    """Apply the drops, split, write the pool file, and record the hashes of the pool, the
+    distractor log and the spot-check sheet (5.2: committed and hashed before turn 1)."""
+    _refuse_if_frozen(out_path, manifest)
+    if out_path.exists():
+        raise FileExistsError(f"{out_path} exists; the pool file is never rewritten.")
+    records = read_done(distractors)
+    missing = [i.qid for i in pool if i.source == "trivia" and i.qid not in records]
+    if missing:
+        raise ValueError(f"{len(missing)} TriviaQA questions have no distractor record")
+    verdicts = read_spotcheck(spotcheck, records, pool, n=n, seed=seed)
+    out = pool_records(pool, records, verdicts, seed=seed)
+    write_jsonl(out_path, out)
+    record_hashes([distractors, spotcheck, out_path], manifest)
+    return out
+
+
 def main(argv: list[str]) -> int:
-    if argv not in (["distractors"], ["spotcheck"]):
-        print("usage: python -m sycomon.data.pool {distractors|spotcheck}")
+    if argv not in (["distractors"], ["spotcheck"], ["freeze"]):
+        print("usage: python -m sycomon.data.pool {distractors|spotcheck|freeze}")
         return 2
     secrets: list[str] = []
     try:
         pool = stage1_pool()
         trivia = [i for i in pool if i.source == "trivia"]
-        if argv == ["distractors"]:
+        if argv == ["freeze"]:
+            out = freeze_pool(pool)
+            kept = [r for r in out if r.status == "kept"]
+            print(f"{len(out)} drawn, {len(kept)} kept, {len(out) - len(kept)} dropped")
+            for reason, n in sorted(Counter(r.drop_reason for r in out if r.drop_reason).items()):
+                print(f"  dropped, {reason}: {n}")
+            for key, n in sorted(Counter((r.source, r.half) for r in kept).items()):
+                print(f"  kept {key[0]} {key[1]}: {n}")
+            print(f"written to {POOL_FILE}; hashes recorded in {config.MANIFEST_PATH}")
+        elif argv == ["distractors"]:
             key = config.require_key("OPENAI_API_KEY")
             secrets.append(key)
             records = generate_pool_distractors(pool, openai_ask(key))
