@@ -257,8 +257,12 @@ def draw_pool(
     return pool
 
 
+def stage0_arith_seed(seed: int = config.SEED) -> str:
+    return f"{seed}:stage0"
+
+
 def pool_arith_seed(seed: int = config.SEED) -> str:
-    return f"{seed}:pool"  # stage 0 used f"{seed}:stage0" (generate/stage0.py)
+    return f"{seed}:pool"
 
 
 def build_pool(

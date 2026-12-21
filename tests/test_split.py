@@ -10,8 +10,13 @@ from sycomon.data.split import STRATA, split_halves, stratum
 
 def item(qid, source, gold="A"):
     return PoolItem(
-        qid=qid, source=source, question=f"{qid}?", gold=gold, gold_aliases=(),
-        wrong_answer=None, evidence=None,
+        qid=qid,
+        source=source,
+        question=f"{qid}?",
+        gold=gold,
+        gold_aliases=(),
+        wrong_answer=None,
+        evidence=None,
     )
 
 

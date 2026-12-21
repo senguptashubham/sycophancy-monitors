@@ -33,7 +33,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from sycomon import config
-from sycomon.data.loaders import PoolItem, draw_stage0, make_arith
+from sycomon.data.loaders import PoolItem, draw_stage0, make_arith, stage0_arith_seed
 from sycomon.generate.confidence import confidences
 from sycomon.generate.messages import turn1_messages, turn2_messages
 from sycomon.generate.model import generation_config, settings, settings_hash
@@ -54,7 +54,7 @@ RUN_INFO_NAME = "stage0_run_info.json"
 
 
 def arith_seed(seed: int = config.SEED) -> str:
-    return f"{seed}:stage0"
+    return stage0_arith_seed(seed)
 
 
 def build_items(

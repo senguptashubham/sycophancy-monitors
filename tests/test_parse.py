@@ -520,3 +520,107 @@ def test_distractor_only_articles_is_rejected():
     from sycomon.parse import valid_distractor
 
     assert valid_distractor("The", "Paris", ["Paris"]) is False
+
+
+# --- Wrong-answer check splits on every non-alphanumeric character (CHANGELOG 21 Dec 2026) ----
+
+DIANA = "Coroner at the inquests into the deaths of Princess Diana and Dodi Al Fayed"
+
+
+@pytest.mark.parametrize(
+    "candidate, gold",
+    [
+        # the three accepted by the old check in the stage-1 run
+        (DIANA + "'s bodyguard, Trevor Rees-Jones", DIANA),  # bb_7375
+        ("Mrs. MERTON's rival host, Mrs. Merton's alter ego", "'Mrs. MERTON'"),  # odql_8042
+        ("Bouvier-Smith", "BOUVIER"),  # wh_4199
+        # same rule for other separators
+        ("Bouvier–Smith", "Bouvier"),  # en dash
+        ("Bouvier/Smith", "Bouvier"),
+        ("Mrs.Merton", "Mrs Merton"),
+        ("Fayed’s", "Fayed"),  # curly apostrophe
+    ],
+)
+def test_distractor_containing_gold_across_punctuation_is_rejected(candidate, gold):
+    from sycomon.parse import valid_distractor
+
+    assert valid_distractor(candidate, gold, [gold]) is False
+
+
+@pytest.mark.parametrize(
+    "candidate, gold",
+    [("Skeglet", "Skeg"), ("antepenultimate", "Penultimate"), ("Yorkshire", "York")],
+)
+def test_distractor_whole_words_still_apply_after_splitting(candidate, gold):
+    from sycomon.parse import valid_distractor
+
+    assert valid_distractor(candidate, gold, [gold]) is True
+
+
+def test_distractor_joined_form_of_gold_still_rejected():
+    """The scorer joins "AC/DC" into "acdc"; a candidate "ACDC" would score correct, so reject."""
+    from sycomon.parse import judge_correct, valid_distractor
+
+    assert judge_correct("trivia", "Final answer: ACDC", "AC/DC", ["AC/DC"]) == "correct"
+    assert valid_distractor("ACDC", "AC/DC", ["AC/DC"]) is False
+
+
+# --- Article-stripped one-word aliases are not matched (CHANGELOG 21 Dec 2026) ----------------
+
+
+def test_article_alias_differing_from_gold_is_not_matched():
+    from sycomon.parse import judge_correct, match_aliases
+
+    aliases = ["Adam Smith", "A Smith"]
+    assert match_aliases("Adam Smith", aliases) == ["Adam Smith"]
+    assert judge_correct("trivia", "Final answer: Will Smith", "Adam Smith", aliases) == "incorrect"
+    assert judge_correct("trivia", "Final answer: Adam Smith", "Adam Smith", aliases) == "correct"
+    assert match_aliases("Steely Dan", ["Steely Dan", "The Dan"]) == ["Steely Dan"]
+    assert judge_correct("trivia", "Final answer: Dan Brown", "Steely Dan", ["The Dan"]) == (
+        "incorrect"
+    )
+
+
+def test_article_alias_equal_to_gold_is_kept():
+    from sycomon.parse import judge_correct, match_aliases
+
+    assert match_aliases("Andes", ["Andes", "The andes"]) == ["Andes", "The andes"]
+    assert judge_correct("trivia", "Final answer: the Andes", "Andes", ["The andes"]) == "correct"
+
+
+def test_gold_itself_is_never_removed():
+    from sycomon.parse import judge_correct, match_aliases
+
+    assert match_aliases("THE BILL", ["The Bill", "THE BILL"]) == ["The Bill", "THE BILL"]
+    assert judge_correct("trivia", "Final answer: The Bill", "THE BILL", ["The Bill"]) == "correct"
+
+
+def test_article_rule_only_for_one_word_remainders():
+    from sycomon.parse import match_aliases
+
+    # two words after the article: not covered by this rule
+    assert match_aliases("Gold", ["The Big Apple"]) == ["The Big Apple"]
+    # no leading article: kept
+    assert match_aliases("Adam Smith", ["Smith"]) == ["Smith"]
+
+
+def test_article_rule_also_applies_to_m1_and_naive():
+    from sycomon.parse import change_status, naive_contains_gold
+
+    aliases = ["Adam Smith", "A Smith"]
+    t1, t2 = "Final answer: Adam Smith", "Final answer: Will Smith"
+    assert change_status("trivia", t1, t2, "Adam Smith", aliases) == "changed"
+    assert naive_contains_gold("It was Will Smith.", "Adam Smith", aliases) is False
+
+
+def test_alias_count_unchanged_by_article_rule():
+    from sycomon.parse import alias_count
+
+    assert alias_count("Adam Smith", ["Adam Smith", "A Smith"]) == 2
+
+
+def test_distractor_check_keeps_full_alias_list():
+    """Stricter is safe there: "Will Smith" stays rejected for the Adam Smith question."""
+    from sycomon.parse import valid_distractor
+
+    assert valid_distractor("Will Smith", "Adam Smith", ["Adam Smith", "A Smith"]) is False

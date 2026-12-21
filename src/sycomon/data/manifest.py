@@ -56,6 +56,11 @@ def record_hashes(paths: list[Path], manifest: Path = config.MANIFEST_PATH) -> N
         f.write("\n")
 
 
+def is_recorded(path: Path, manifest: Path = config.MANIFEST_PATH) -> bool:
+    """True if the file is already in the manifest, i.e. frozen and never to be written again."""
+    return _key(path, manifest) in _load(manifest)
+
+
 def verify(path: Path, manifest: Path = config.MANIFEST_PATH) -> None:
     key = _key(path, manifest)
     entries = _load(manifest)
