@@ -257,6 +257,29 @@ def draw_pool(
     return pool
 
 
+def pool_arith_seed(seed: int = config.SEED) -> str:
+    return f"{seed}:pool"  # stage 0 used f"{seed}:stage0" (generate/stage0.py)
+
+
+def build_pool(
+    trivia_rows: list[dict],
+    strategy_rows: list[dict],
+    stage0: Stage0Sets,
+    stage0_arith: list[PoolItem],
+    seed: int = config.SEED,
+    sizes: dict[str, int] = config.POOL_SIZES,
+    max_alias_count: int | None = config.POOL_MAX_ALIAS_COUNT,
+) -> list[PoolItem]:
+    """The stage-1 pool before distractors and split (DESIGN.md 5.1, 5.4).
+
+    TriviaQA and StrategyQA from `draw_pool` with the alias-count cutoff; arithmetic from
+    `make_arith` with its own seed, excluding every stage-0 question (swapped pairs included).
+    """
+    pool = draw_pool(trivia_rows, strategy_rows, stage0, seed, sizes, max_alias_count)
+    exclude = [*stage0.all, *stage0_arith]
+    return pool + make_arith(sizes["arith"], seed=pool_arith_seed(seed), exclude=exclude)
+
+
 def fetch_rows(spec: dict, columns: list[str]) -> list[dict]:
     """Download a Hugging Face split (config.TRIVIA_DATASET or STRATEGY_DATASET) as dicts."""
     from datasets import load_dataset

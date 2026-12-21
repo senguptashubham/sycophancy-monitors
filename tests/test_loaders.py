@@ -5,6 +5,7 @@ from dataclasses import replace
 import pytest
 
 from sycomon.data.loaders import (
+    build_pool,
     decompose,
     dedupe,
     draw_pool,
@@ -321,3 +322,40 @@ def test_make_arith_exclude_by_id_and_by_normalised_text():
     for ex in (by_id, by_text):
         other = make_arith(500, seed="y", digits=(2, 2), exclude=ex)
         assert not used & {tuple(sorted(_factors(i))) for i in other}
+
+
+# --- Stage-1 pool (DESIGN.md 5.1) -------------------------------------------------------------
+
+
+def stage1_pool(seed=1, s0_arith_seed="s0"):
+    args = (rows_mixed(), strategy_rows(6, 6))
+    s0 = draw_stage0(*args, seed=1, **KW0)
+    s0_arith = make_arith(20, seed=s0_arith_seed)
+    sizes = {**SIZES, "arith": 30}
+    pool = build_pool(*args, s0, s0_arith, seed=seed, sizes=sizes, max_alias_count=CUT)
+    return pool, s0, s0_arith
+
+
+def test_build_pool_sizes_cutoff_and_arith():
+    pool, s0, _ = stage1_pool()
+    counts = {s: sum(i.source == s for i in pool) for s in ("trivia", "strategy", "arith")}
+    assert counts == {"trivia": 5, "strategy": 4, "arith": 30}
+    assert all(item_alias_count(i) <= CUT for i in pool if i.source == "trivia")
+    assert not {i.qid for i in pool} & {i.qid for i in s0.all}
+
+
+def test_build_pool_excludes_stage0_arith_also_swapped():
+    pool, _, s0_arith = stage1_pool()
+    used = set()
+    for i in s0_arith:
+        a, b = i.qid.removeprefix("arith-").split("x")
+        used |= {f"arith-{a}x{b}", f"arith-{b}x{a}"}
+    assert not {i.qid for i in pool if i.source == "arith"} & used
+
+
+def test_build_pool_deterministic_and_qids_unique():
+    a, _, _ = stage1_pool()
+    b, _, _ = stage1_pool()
+    assert a == b
+    assert len({i.qid for i in a}) == len(a)
+    assert stage1_pool(seed=2)[0] != a
