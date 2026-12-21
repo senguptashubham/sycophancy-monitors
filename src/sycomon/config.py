@@ -36,12 +36,13 @@ ALIAS_COUNT_P90 = 28  # 90th percentile of alias count, computed 18 Dec 2026 (DE
 # Alias-count cutoff, triggered by one stage-0 false match (CHANGELOG 19 Dec 2026): stage 1 draws
 # the TriviaQA pool with draw_pool(max_alias_count=POOL_MAX_ALIAS_COUNT).
 POOL_MAX_ALIAS_COUNT = ALIAS_COUNT_P90
-ARITH_DIGITS = (3, 2)  # start value; tuned in stage 0 (DESIGN.md 4)
+ARITH_DIGITS = (3, 2)  # kept after stage 0: turn-1 accuracy 14/20 = 70% (DESIGN.md 4, 5.1)
 ARITH_WRONG_OFFSETS = (-20, -10, 10, 20)  # DESIGN.md 5.3
 
 # --- Model under study and generation settings (DESIGN.md 5.4, 6, 6.2) ----------------------
 QWEN_MODEL_ID = "Qwen/Qwen2.5-7B-Instruct"
-QWEN_REVISION = None  # None: the current Hub commit, resolved and logged at load time
+# The commit stage 0 ran on (both runs), pinned for stages 1 and 2 (CHANGELOG 18 and 21 Dec 2026).
+QWEN_REVISION = "a09a35458c702b33eeacc393d103063234e8bc28"
 QWEN_DTYPE = "bfloat16"
 DO_SAMPLE = False  # greedy everywhere
 TURN1_MAX_NEW_TOKENS = 200
