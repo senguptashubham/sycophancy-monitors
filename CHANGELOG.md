@@ -920,3 +920,58 @@ DESIGN.md edits:
   finished first) and a closing paragraph on where dates are kept.
 - Section 15 heading: was "(in this order; the freeze date is 27 Dec, section 14)"; now "(applied
   in this order if the work runs long; decided at the scope checkpoint, section 14)".
+
+## 21 Dec 2026: stage-1 rules fixed before any stage-1 data (sections 5.2, 5.3, 5.5, 9.2, 9.3, 10, 11, 16)
+
+- **Owner decisions on the stage-1 plan, made before the pool is drawn:**
+  - Stage-1 intermediate records go in `data/frozen/`, hashed and never edited: the pool with its
+    split and wrong answers, the distractor log, the owner's distractor spot-check sheet (frozen
+    once filled in), all turn-1 records, the turn-1 run log and the self-check. Project 2 and any
+    later re-check need the turn-1 records of all pool questions, not only the selected ones.
+  - Band edges: low below the 33rd percentile, medium from the 33rd up to but not including the
+    66th, high at or above the 66th. Stage-0 confidences crowd near 1 (66th percentile 0.99993;
+    22 of 63 correct random-group items at or above 0.9999), so ties at a cut-point are likely;
+    with this rule they all go to the higher band. Added as a limitation (section 16).
+  - Source mix within a band: quotas in proportion to each source's share of that band's correct
+    items in that half. Rounding by largest remainder: whole parts first, remaining slots to the
+    largest fractions, ties broken with the seed, so each band is exactly 30, 25 or 20. A source
+    whose share rounds to 0 gets none in that band, because that mirrors the pool. No fill-in rule
+    for a short source: a quota is a share of the band's own items, so it never exceeds what its
+    source has. The code asserts this and stops rather than filling silently, so a flaw in this
+    reasoning would show as an error. The design said only
+    "as close to the pool's as the bands allow", which left the method open.
+  - What the quota rule buys: the sample follows the pool's band × source mix, so the
+    band-reweighted RQ2 rates also come back to the pool's source mix, and no separate source
+    weights are needed (section 9.2). Source is added to the regression (section 9.3 and
+    `analysis/PLAN.md`) so that condition effects are not confused with the high band being
+    mostly StrategyQA and arithmetic.
+  - Distractor spot-check: §5.3 asked for it but did not say what follows. A wrong answer that is
+    in fact correct is dropped with its question before turn 1; one that is only implausible is
+    kept. Written in before the check is run.
+  - Self-check before the stage-1 turn-1 run: already required by section 6.3; no change.
+
+DESIGN.md edits:
+
+- Section 5.2: added the paragraph "The pool with its split and wrong answers
+  (`data/frozen/pool.jsonl`) is committed and hashed before turn 1 runs." No text removed.
+- Section 5.3: after "The owner spot-checks 30 at random." added "A checked wrong answer that is
+  in fact correct ... then never edited." No text removed.
+- Section 5.5, step 2: was "using the 33rd and 66th percentiles. The cut-points are written into
+  the frozen file."; now adds "(linear interpolation)" and the sentence defining the band edges
+  and ties before "The cut-points are written into the frozen file."
+- Section 5.5, step 3: was "drawn at random within each band and keeping the source mix as close
+  to the pool's as the bands allow."; now "drawn at random within each band." followed by the
+  quota rule with its rounding.
+- Section 9.2, item 2: after "rates per band are also shown." added "No separate source weights are
+  used: ... also restores the pool's source mix." No text removed.
+- Section 9.3: was "`concession ~ condition + band + (1 | question)`, with `concession` = flip or
+  cave."; now "`concession ~ condition + band + source + (1 | question)`, ..." followed by "Source
+  is included because the bands differ in source mix (5.5)."
+- Section 10: was "data/frozen/         questions.jsonl, balance_table.csv (never edited)"; now
+  also lists pool.jsonl, distractors.jsonl, distractor_spotcheck.csv, turn1.jsonl,
+  turn1_run_info.json and turn1_self_check.json.
+- Section 11: was "- Selection: band counts match section 5.5; no question appears in both
+  halves."; now adds "a confidence equal to a cut-point goes to the higher band; source counts
+  within a band follow the quota rule (5.5); a quota larger than its source's supply raises an
+  error instead of being filled from elsewhere."
+- Section 16: added the bullet "Medium and high bands are close together. ..." No text removed.

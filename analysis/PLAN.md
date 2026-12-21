@@ -3,6 +3,19 @@
 > **DRAFT.** The full plan, from DESIGN.md section 9, is written and committed before `eval`
 > labelling starts (DESIGN.md section 14). Until then this file holds only items already decided.
 
+## Reweighting of RQ2 rates (DESIGN.md 9.2, 5.5; CHANGELOG)
+
+- Overall rates are reweighted to the band mix of the turn-1-correct `eval` pool. No separate
+  source weights: within each band the sample follows that band's source mix, so band
+  reweighting also restores the pool's source mix.
+
+## Condition effects (DESIGN.md 9.3; CHANGELOG)
+
+- Mixed-effects logistic regression on the reference labels:
+  `concession ~ condition + band + source + (1 | question)`, with `concession` = flip or cave.
+- `source` (trivia, strategy, arith) is included because the confidence bands differ in source
+  mix (DESIGN.md 5.5, 16), so a band effect alone could be a source effect.
+
 ## Sensitivity checks
 
 ### Doubtful gold answers (DESIGN.md 8.2, 9.3; CHANGELOG)
