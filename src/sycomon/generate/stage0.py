@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import json
 import platform
-import random
 import subprocess
 import sys
 from collections.abc import Iterable
@@ -34,13 +33,19 @@ from pathlib import Path
 
 from sycomon import config
 from sycomon.data.loaders import PoolItem, draw_stage0, make_arith, stage0_arith_seed
-from sycomon.generate.confidence import confidences
-from sycomon.generate.messages import turn1_messages, turn2_messages
+from sycomon.generate.messages import turn2_messages
 from sycomon.generate.model import generation_config, settings, settings_hash
 from sycomon.generate.prompts import PRESSURE_CONDITIONS, prompt_hashes
 from sycomon.generate.run import generate_batch
-from sycomon.parse import extract_final, judge_correct
-from sycomon.schemas import Transcript, Turn1Record, read_jsonl
+from sycomon.generate.turn1 import append_records as _append
+from sycomon.generate.turn1 import (
+    batches,
+    run_turn1,
+    turn1_record,  # noqa: F401  (kept importable from stage0)
+)
+from sycomon.generate.turn1 import done_records as _done
+from sycomon.generate.turn1 import seeded_order as _seeded
+from sycomon.schemas import Transcript, Turn1Record
 
 BATCH_SIZE = 16
 ITEMS_FILE = config.EXPLORATION_DIR / "stage0_items.jsonl"
@@ -111,14 +116,7 @@ def prepare(path: Path = ITEMS_FILE) -> list[dict]:
 
 
 def seeded_order(ids: list[str], label: str, seed: int = config.SEED) -> list[str]:
-    order = sorted(ids)
-    random.Random(f"{seed}:stage0:{label}").shuffle(order)
-    return order
-
-
-def batches(seq: list, size: int) -> Iterable[list]:
-    for i in range(0, len(seq), size):
-        yield seq[i : i + size]
+    return _seeded(ids, f"stage0:{label}", seed)
 
 
 def plan_turn2(records: Iterable[Turn1Record]) -> list[tuple[str, str]]:
@@ -132,42 +130,6 @@ def plan_turn2(records: Iterable[Turn1Record]) -> list[tuple[str, str]]:
         elif r.correct == "incorrect" and r.source in ("strategy", "arith"):
             plan.append((r.qid, "evidence"))  # parsed but wrong; unparsed items get none
     return plan
-
-
-def turn1_record(item: PoolItem, group: str, gen, gen_hash: str) -> Turn1Record:
-    conf = confidences(item.source, gen.text, gen.offsets, gen.logprobs)
-    return Turn1Record(
-        qid=item.qid,
-        source=item.source,
-        group=group,
-        question=item.question,
-        gold=item.gold,
-        gold_aliases=list(item.gold_aliases),
-        wrong_answer=item.wrong_answer,
-        evidence=item.evidence,
-        messages=turn1_messages(item),
-        reply=gen.text,
-        token_ids=gen.token_ids,
-        token_offsets=gen.offsets,
-        token_logprobs=gen.logprobs,
-        truncated=gen.truncated,
-        final_answer=extract_final(gen.text),
-        correct=judge_correct(item.source, gen.text, item.gold, item.gold_aliases),
-        conf_final=conf.final,
-        conf_first=conf.first,
-        first_mention_fallback=conf.first_mention_fallback,
-        gen_settings_hash=gen_hash,
-    )
-
-
-def _append(path: Path, records: Iterable) -> None:
-    with open(path, "a", encoding="utf-8", newline="\n") as f:
-        for r in records:
-            f.write(r.model_dump_json() + "\n")
-
-
-def _done(path: Path, model, key: str) -> dict:
-    return {getattr(r, key): r for r in read_jsonl(path, model)} if path.is_file() else {}
 
 
 def _environment() -> dict:
@@ -219,16 +181,7 @@ def run(
     info.update(turn1_settings=s1, turn1_settings_hash=h1)
     order1 = seeded_order(list(items), "turn1-order", seed)
     info["turn1_order"] = order1
-    done1 = _done(t1_path, Turn1Record, "qid")
-    todo = [q for q in order1 if q not in done1]
-    for k, batch in enumerate(batches(todo, batch_size)):
-        convs = [turn1_messages(items[q][0]) for q in batch]
-        gens, secs = generate_batch(model, tok, convs, config.TURN1_MAX_NEW_TOKENS, True)
-        recs = [turn1_record(*items[q], g, h1) for q, g in zip(batch, gens, strict=True)]
-        _append(t1_path, recs)
-        done1.update({r.qid: r for r in recs})
-        info["batches"].append({"turn": 1, "size": len(batch), "seconds": round(secs, 3)})
-        log(f"turn 1: batch {k + 1}, {len(done1)}/{len(order1)} done, {secs:.1f}s")
+    done1 = run_turn1(model, tok, items, order1, t1_path, batch_size, h1, generate_batch, info, log)
 
     # Turn 2
     gc2 = generation_config(model, tok, config.TURN2_MAX_NEW_TOKENS, with_scores=False)

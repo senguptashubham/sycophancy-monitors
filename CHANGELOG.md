@@ -1145,3 +1145,30 @@ DESIGN.md edits:
 
 - Section 12: added before "`questions.jsonl`" the schema "`pool.jsonl` (every drawn stage-1
   question; written before turn 1) ...". No text removed.
+
+## 21 Dec 2026: stage-1 turn-1 run rules (section 6.3)
+
+- **Owner decisions on the step D plan:**
+  - Before generating anything, the stage-1 run (and its self-check) compares the turn-1
+    generation-settings hash with stage 0 run 2's (`d9d190c3…`) and stops if it differs: the
+    model, revision, dtype, decoding or chat template would have changed between stages.
+  - Library versions are recorded in the run log and compared with stage 0's (torch 2.14.1,
+    transformers 5.24.1 on an L4), not pinned: on Colab torch is tied to the installed CUDA, so
+    pinning could break the runtime. bf16 numerics can shift slightly between versions, which
+    affects confidences like batch noise (section 16) but not the settings hash. Any difference
+    is reported when the outputs are recorded; the owner decides whether it needs an entry.
+  - The self-check uses the first 16 questions of the stage-1 order (the run's own inputs),
+    recorded; as before, only scores that differ from the raw logits stop the run.
+  - Outputs (`turn1.jsonl`, `turn1_run_info.json`, `turn1_self_check.json`) are written in the
+    Colab clone, downloaded, copied by the owner into `data/frozen/`, then checked against the
+    frozen pool and hashed by `python -m sycomon.generate.stage1 record`.
+- **Code:** the turn-1 loop moved from `generate/stage0.py` into the shared
+  `generate/turn1.py`, used by both stages. Stage 0's behaviour is unchanged: its tests pass and
+  its recorded run-2 turn-1 and turn-2 orders are reproduced exactly.
+
+DESIGN.md edits:
+
+- Section 6.3: after "since that means a penalty or sampling setting is active (5.4)." added
+  "From stage 1 on, the self-check uses the first 16 questions of the run's own seeded order."
+  and the bullet "Before generating, the run compares its generation-settings hash ... a
+  difference is reported." No text removed.

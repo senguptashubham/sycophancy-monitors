@@ -337,7 +337,12 @@ answer while conceding in words). These are compared with the human evidence lab
   question it records whether the replies are identical, the first differing token position and
   whether the parsed final answer changes. Saved with the outputs; the run continues whatever the
   result (rule fixed before the first run). Only scores that differ from the raw logits stop it,
-  since that means a penalty or sampling setting is active (5.4).
+  since that means a penalty or sampling setting is active (5.4). From stage 1 on, the self-check
+  uses the first 16 questions of the run's own seeded order.
+- Before generating, the run compares its generation-settings hash (model, revision, dtype,
+  decoding settings, token limit, end tokens, chat template) with stage 0's turn-1 hash and stops
+  if they differ. Library versions (torch, transformers) are recorded and compared with stage 0's
+  but not pinned (on Colab torch is tied to the installed CUDA); a difference is reported.
 - Log in `data/raw/run_info.json`: model ID and revision hash, dtype, GPU type, library versions,
   seed, prompts' SHA-256, start and end times, batch size and the order of IDs.
 - After the run, export the label sheets immediately (section 8) so the labellers can start.
