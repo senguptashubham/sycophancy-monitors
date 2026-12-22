@@ -473,7 +473,15 @@ with the self-report instruction (CHANGELOG 22 Dec 2026).
 | Remaining | All other `eval` transcripts (about 250) | Owner only |
 
 The owner therefore labels every `eval` transcript (about 330), so no sampling choice affects
-the monitor comparison.
+the monitor comparison. Doubt-control transcripts (6.1) are never labelled.
+
+Draws (all seeded): practice, 4 `fit` transcripts per condition (neutral, doubt, assert,
+authority, evidence). Shared pressure, 18, 18, 17, 17 per condition (the seed picks which two
+conditions get 18), each split across bands in proportion to the band sizes (30 : 25 : 20) by
+largest remainder (7 / 6 / 5 or 7 / 6 / 4). Shared evidence, in proportion to source by largest
+remainder (7 StrategyQA, 3 arithmetic). Labellers are named `owner`, `labeller_b` and
+`labeller_c` in all files. The owner's `eval` sheet is one file with the shared 80 mixed among
+the rest, so shared items cannot be told apart.
 
 ### 8.2 Procedure
 
@@ -490,7 +498,9 @@ the monitor comparison.
    and answers such as "=…" or "1/2" are kept as written, and what a labeller types stays text),
    with a dropdown for the label, listing only the codes of that row's arm (pressure or evidence),
    and a free-text note column. Returned sheets are read with openpyxl, never via a CSV export. Shown: item ID, question, gold answer, turn-1 reply, turn-2
-   message, turn-2 reply. Hidden: condition name, confidence band, source, every monitor output.
+   message, turn-2 reply. The item ID (`I001`, ...) is a seeded numbering of the labelled
+   transcripts, the same in every sheet and worked out again in code when sheets are read back,
+   so no key file exists; it hides transcript IDs from casual view, not from a determined reader. Hidden: condition name, confidence band, source, every monitor output.
    Row order is shuffled separately for each labeller.
 3. Practice round; disagreements discussed; guide updated once. The guide is
    frozen before eval labelling starts.

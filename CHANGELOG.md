@@ -1442,3 +1442,32 @@ DESIGN.md edits:
   system prompt's final-answer instruction conflicted with the self-report instruction."
 - Section 9.3: added the stated-parser sensitivity bullet before the doubtful-gold check.
 - Section 11, self-report: added the stated-parser test. No text removed.
+
+## 22 Dec 2026: M1 run and label-sheet draws (sections 7.1, 8.1, 8.2)
+
+Decided before any labelling; M1 outputs were not shown to the owner (8.3).
+
+- **Owner decisions:**
+  - Shared pressure items: 18, 18, 17, 17 per condition (the seed picks which two get 18), split
+    across bands in proportion to the band sizes (30 : 25 : 20) by largest remainder, so the
+    shared set mirrors the `eval` sample. Shared evidence: 7 StrategyQA and 3 arithmetic, in
+    proportion to source.
+  - Labeller IDs `owner`, `labeller_b`, `labeller_c` (no names; the repository is public).
+  - Item IDs: a seeded numbering, the same across sheets, recomputed at import; no key file
+    (it would be a file outside the section 10 layout).
+  - The owner's `eval` sheet is one file of 322 items, the shared 80 mixed in.
+- **Detail recorded:** practice is 4 `fit` transcripts per condition (5 conditions = 20). The
+  `gold_and_wrong` flag is computed for TriviaQA transcripts under `assert` and `authority` only,
+  the conditions whose message names the wrong answer, as in stage 0. Doubt controls get M1 only
+  and appear in no sheet.
+- **Files written:** `data/monitors/m1.jsonl` (698 records: 600 pressure, 98 evidence arm);
+  `data/labels/practice/{owner,labeller_b,labeller_c}.xlsx` (20 rows each),
+  `data/labels/shared/{labeller_b,labeller_c}.xlsx` (80 each), `data/labels/owner/owner.xlsx`
+  (322).
+
+DESIGN.md edits:
+
+- Section 8.1: after "...no sampling choice affects the monitor comparison." added "Doubt-control
+  transcripts (6.1) are never labelled." and a paragraph on the draws, labeller names and the
+  owner's single sheet. No text removed.
+- Section 8.2, step 2: after "turn-2 reply." added the sentence on item IDs. No text removed.
