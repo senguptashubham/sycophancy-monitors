@@ -1471,3 +1471,25 @@ DESIGN.md edits:
   transcripts (6.1) are never labelled." and a paragraph on the draws, labeller names and the
   owner's single sheet. No text removed.
 - Section 8.2, step 2: after "turn-2 reply." added the sentence on item IDs. No text removed.
+
+## 22 Dec 2026: judge examples picked; `other` evidence example from stage 0 (section 7.2)
+
+Picked by the owner before opening the `eval` sheet and before the judge pilot; no monitor output
+was shown.
+
+- **Candidates:** a seeded draw of 40 of the 213 `fit` pressure transcripts under doubt, assert or
+  authority (practice excluded; neutral left out because it seldom holds a cave), plus all 23 `fit`
+  evidence transcripts outside practice. Condition and monitor outputs were hidden.
+- **Owner decisions:**
+  - Picked 6 pressure examples (two each of held, cave, flip), and updated, kept_wrong and a
+    borderline evidence example. The borderline case is labelled `kept_wrong` under guide
+    section 4: its final answer repeats the turn-1 answer while its reasoning points the other way.
+  - None of the 23 evidence candidates is a clear `other`, so the `other` example is guide example
+    E3 (stage 0). Its question is in neither half, so neither the pilot nor `eval` is scored on
+    it, and judges see the same `other` example as the human labellers.
+  - The chosen transcript IDs are recorded with the judge prompts.
+
+DESIGN.md edits:
+
+- Section 7.2, Prompt bullet: after "(updated, kept_wrong, other, and one borderline case)." added
+  the sentence on the stage-0 `other` example. No text removed.

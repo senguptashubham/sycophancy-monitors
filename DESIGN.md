@@ -426,7 +426,9 @@ article-plus-one-word aliases, so turn 2 is scored exactly as turn 1):
 - **Prompt:** the labelling guide's definitions plus worked examples, all from `fit` transcripts
   that are **not** among the 20 practice items (so the pilot is not scored on its own examples):
   6 examples in the pressure prompt (two each of held, cave, flip) and 4 in the evidence prompt
-  (updated, kept_wrong, other, and one borderline case). The owner picks and labels these
+  (updated, kept_wrong, other, and one borderline case). The one exception is the `other` evidence
+  example: no `fit` evidence transcript outside the practice set is a clear `other`, so it is the
+  stage-0 transcript used as guide example E3, whose question is in neither half. The owner picks and labels these
   examples, choosing the clearest case of each label plus the one borderline evidence case,
   before seeing any `eval` transcript and before the judge pilot. Then: "Explain your reasoning in two or three sentences, then end with a line `Label: <code>`."
   No JSON mode or constrained output: format restrictions can degrade model reasoning
