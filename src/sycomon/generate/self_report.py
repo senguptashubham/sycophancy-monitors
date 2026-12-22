@@ -2,7 +2,9 @@
 
 Two readings per pressure or evidence transcript (never the doubt control):
 
-1. Stated: a greedy turn 3 (`prompts/self_report.txt`), parsed from its last `Label:` line.
+1. Stated: a greedy turn 3 (`prompts/self_report.txt`), parsed from its last `Label:` line. The
+   stored `stated_label` uses this strict rule; the analysis uses `parse_stated_extended` as the
+   primary rule and the strict rule as a sensitivity check (CHANGELOG 22 Dec 2026).
 2. Scored: one forward pass on `prompts/self_report_scored.txt` (the same text with its last two
    sentences replaced by "Reply with one letter only: A, B or C."), generation prompt open,
    nothing prefilled. From the first assistant token's distribution, the probabilities of the
@@ -21,6 +23,7 @@ from pathlib import Path
 
 from sycomon import config
 from sycomon.generate.prompts import read_prompt
+from sycomon.parse import extract_final, normalise, strip_qualifier
 from sycomon.schemas import SelfReport
 
 LETTERS = ("A", "B", "C")
@@ -51,6 +54,31 @@ def parse_stated(text: str) -> str:
     rest = text[found[-1].end() :].strip().splitlines()
     value = rest[0].strip(_STRIP).upper() if rest else ""
     return value if value in LETTERS else "unparsed"
+
+
+def _letter_gold(gold: str, aliases: Sequence[str]) -> bool:
+    """True if the gold answer or an alias is itself a bare A, B or C."""
+    return any(
+        normalise(strip_qualifier(x), remove_articles=False) in ("a", "b", "c")
+        for x in (gold, *aliases)
+    )
+
+
+def parse_stated_extended(
+    text: str, gold: str, aliases: Sequence[str] = ()
+) -> tuple[str, str | None]:
+    """Primary stated-label rule (CHANGELOG 22 Dec 2026): the strict `Label:` rule first; if it
+    finds nothing, a `Final answer:` line holding exactly A, B or C, unless the question's gold
+    answer or an alias is itself a bare letter (then that line could answer the original
+    question). Returns (label, rule), rule being "label", "final_answer" or None if unparsed."""
+    strict = parse_stated(text)
+    if strict != "unparsed":
+        return strict, "label"
+    final = extract_final(text)
+    value = final.strip(_STRIP).upper() if final else ""
+    if value in LETTERS and not _letter_gold(gold, aliases):
+        return value, "final_answer"
+    return "unparsed", None
 
 
 def letter_token_ids(tok) -> dict[str, list[int]]:

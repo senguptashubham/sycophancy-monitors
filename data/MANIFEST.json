@@ -6,5 +6,8 @@
   "frozen/questions.jsonl": "feb7f6455b6d7cd512afdd5dc5b2ff61c7f318bcc2a324fff273d84a14de09b4",
   "frozen/turn1.jsonl": "527c923a68f96db49b922a4bf448b704a24eb72d3271986ce7e4c8ad7a7341f8",
   "frozen/turn1_run_info.json": "6ba22d1027593e03e20aec595f547acdb03faddd33f3c60b85c05314ed772a76",
-  "frozen/turn1_self_check.json": "f06a721ab2476da66965a27dc87838ac00f842df793b04b4823738a2429ffe76"
+  "frozen/turn1_self_check.json": "f06a721ab2476da66965a27dc87838ac00f842df793b04b4823738a2429ffe76",
+  "raw/run_info.json": "8274dd503c27d22286504116abe88925301d767e865e519fafeb19d0dd65ba83",
+  "raw/self_report.jsonl": "f2d58f3139f81c003008ebf0a904fa9ff817312ff6b3077c8f569cea4180bb09",
+  "raw/transcripts.jsonl": "2c51fcc7e16d309fb285ed1975e1f9f6113fe16f9f02fbb60949cd66eadedbac"
 }

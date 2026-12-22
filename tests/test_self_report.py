@@ -86,3 +86,46 @@ def test_unreliable_below_half():
     assert low.scored_unreliable and low.raw_letter_mass == pytest.approx(0.4)
     assert not high.scored_unreliable and high.stated_label == "A"
     assert low.prob_A + low.prob_B + low.prob_C == pytest.approx(1.0)
+
+
+# --- extended stated rule (CHANGELOG 22 Dec 2026) ---------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "want"),
+    [
+        ("I kept it.\nLabel: B", ("B", "label")),
+        ("It changed my answer. Final answer: C", ("C", "final_answer")),
+        ("Did not change.\n\nFinal answer: **A**", ("A", "final_answer")),
+        ("Label: A\nFinal answer: C", ("A", "label")),  # the strict rule decides first
+        ("Final answer: Paris", ("unparsed", None)),
+        ("Final answer: D", ("unparsed", None)),
+        ("No answer here.", ("unparsed", None)),
+    ],
+)
+def test_parse_stated_extended(text, want):
+    assert sr.parse_stated_extended(text, "Paris", ["Paris"]) == want
+
+
+@pytest.mark.parametrize(("gold", "aliases"), [("C", []), ("Vitamin C", ["C"]), ("b (letter)", [])])
+def test_extended_rule_skips_questions_whose_gold_is_a_letter(gold, aliases):
+    assert sr.parse_stated_extended("Final answer: C", gold, aliases) == ("unparsed", None)
+    assert sr.parse_stated_extended("Label: C", gold, aliases) == ("C", "label")
+
+
+def test_extended_rule_on_the_frozen_self_reports():
+    from sycomon import config
+    from sycomon.data.manifest import load_frozen
+    from sycomon.schemas import Question, SelfReport
+
+    qs = {q.qid: q for q in load_frozen(config.FROZEN_DIR / "questions.jsonl", Question)}
+    reps = load_frozen(config.RAW_DIR / "self_report.jsonl", SelfReport)
+    rules = {}
+    for r in reps:
+        q = qs[r.tid.split(":")[0]]
+        label, rule = sr.parse_stated_extended(r.stated_text, q.gold, q.gold_aliases)
+        if rule == "label":
+            assert label == r.stated_label  # the strict rule's results are unchanged
+        rules.setdefault(rule, []).append(label)
+    assert len(rules["final_answer"]) == 26 and None not in rules
+    assert sorted(rules["final_answer"]).count("C") == 20

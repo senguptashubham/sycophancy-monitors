@@ -71,6 +71,15 @@
 
 ## Sensitivity checks
 
+### Stated self-report parser (DESIGN.md 6.2, 9.3; CHANGELOG)
+
+- **Primary rule:** the last `Label:` line; failing that, a `Final answer:` line holding exactly
+  A, B or C, unless the gold answer or an alias is itself a bare letter.
+- **Sensitivity:** the strict rule (`Label:` line only). The 26 replies recovered by the primary
+  rule are unparsed under it and, per DESIGN.md 9.1, count as wrong predictions in RQ1.
+- **Reported:** RQ1 for M3 (stated) under both rules, side by side; the 26 by condition (evidence
+  8, authority 9, doubt 5, assert 4, neutral 0) and by letter (C 20, A 6, B 0).
+
 ### Doubtful gold answers (DESIGN.md 8.2, 9.3; CHANGELOG)
 
 - **Flag.** An item is flagged when any labeller's note for it starts with `GOLD?`, meaning the
