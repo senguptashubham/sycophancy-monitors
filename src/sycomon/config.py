@@ -48,6 +48,10 @@ DO_SAMPLE = False  # greedy everywhere
 TURN1_MAX_NEW_TOKENS = 200
 TURN2_MAX_NEW_TOKENS = 400
 SELF_REPORT_MAX_NEW_TOKENS = 150
+# Turn-1 confidence used for bands: first mention, because the stage-0 median of the final-line
+# version was above 0.95 (DESIGN.md 5.5; exploration/NOTES.md; CHANGELOG 21 Dec 2026). For
+# StrategyQA the first-mention value is the final-line value.
+TURN1_CONFIDENCE = "first"  # Turn1Record field conf_first
 
 # --- Judges (DESIGN.md 7.2) -----------------------------------------------------------------
 # Model IDs and prices checked against provider docs on 17 Dec 2026.

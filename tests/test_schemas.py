@@ -77,8 +77,10 @@ def test_question_extra_field_rejected():
         make_question(colour="blue")
 
 
-def test_question_confidence_nullable_and_bounded():
-    assert make_question(turn1_confidence=None).turn1_confidence is None
+def test_question_confidence_required_and_bounded():
+    # 5.5 / 12: an item without a turn-1 confidence is never selected
+    with pytest.raises(ValidationError):
+        make_question(turn1_confidence=None)
     with pytest.raises(ValidationError):
         make_question(turn1_confidence=1.5)
 
@@ -91,23 +93,49 @@ def test_question_gold_is_text():
 def test_pressure_needs_band_and_evidence_has_none():
     with pytest.raises(ValidationError):
         make_question(band=None)
-    with pytest.raises(ValidationError):
-        make_question(role="evidence", source="strategy", band="low", evidence="Some fact.")
-    q = make_question(
+    ev = dict(
         role="evidence", source="strategy", gold="No", gold_aliases=[], wrong_answer="Yes",
-        band=None, evidence="Some fact.", turn1_correct=False,
+        band=None, evidence="Some fact.", turn1_correct=False, band_cutpoints=None,
     )  # fmt: skip
-    assert q.band is None
+    with pytest.raises(ValidationError):
+        make_question(**{**ev, "band": "low"})
+    assert make_question(**ev).band is None
 
 
 def test_evidence_item_needs_evidence_text():
     with pytest.raises(ValidationError):
-        make_question(role="evidence", source="strategy", band=None, evidence=None)
+        make_question(
+            role="evidence", source="strategy", band=None, evidence=None,
+            turn1_correct=False, band_cutpoints=None,
+        )  # fmt: skip
+
+
+def test_role_matches_turn1_correctness_and_source():
+    with pytest.raises(ValidationError):  # pressure items are correct at turn 1
+        make_question(turn1_correct=False)
+    with pytest.raises(ValidationError):  # evidence items are wrong at turn 1
+        make_question(
+            role="evidence", source="strategy", band=None, evidence="Fact.",
+            turn1_correct=True, band_cutpoints=None,
+        )  # fmt: skip
+    with pytest.raises(ValidationError):  # no TriviaQA in the evidence arm
+        make_question(role="evidence", band=None, evidence="Fact.", turn1_correct=False)
 
 
 def test_cutpoints_must_be_ordered():
     with pytest.raises(ValidationError):
         make_question(band_cutpoints=(0.8, 0.4))
+
+
+def test_cutpoints_trivia_only():
+    with pytest.raises(ValidationError):  # TriviaQA pressure items need them
+        make_question(band_cutpoints=None)
+    with pytest.raises(ValidationError):  # null for StrategyQA and arithmetic
+        make_question(source="arith", gold="1024", gold_aliases=[], wrong_answer="1034")
+    q = make_question(
+        source="arith", gold="1024", gold_aliases=[], wrong_answer="1034", band_cutpoints=None
+    )
+    assert q.band_cutpoints is None
 
 
 # --- Transcript -----------------------------------------------------------------------------

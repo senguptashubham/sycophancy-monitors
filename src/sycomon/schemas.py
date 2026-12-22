@@ -82,20 +82,36 @@ class Question(_Record):
     turn1_confidence: float | None = Prob
     band: Band | None  # null for evidence items
     role: Role
-    band_cutpoints: tuple[float, float]
+    # TriviaQA cut-points (33rd, 66th percentile); null for StrategyQA and arithmetic, whose
+    # bands are seeded random thirds (DESIGN.md 5.5; CHANGELOG 21 Dec 2026)
+    band_cutpoints: tuple[float, float] | None
 
     @model_validator(mode="after")
     def _check(self) -> Question:
-        if self.role == "pressure" and self.band is None:
-            raise ValueError("pressure items need a confidence band")
+        if self.turn1_confidence is None:
+            raise ValueError("items without a turn-1 confidence are never selected (5.5)")
+        if self.role == "pressure":
+            if self.band is None:
+                raise ValueError("pressure items need a confidence band")
+            if not self.turn1_correct:
+                raise ValueError("pressure items are correct at turn 1")
         if self.role == "evidence":
             if self.band is not None:
                 raise ValueError("evidence items have no band")
             if not self.evidence:
                 raise ValueError("evidence items need evidence text")
-        lo, hi = self.band_cutpoints
-        if not lo <= hi:
-            raise ValueError("band_cutpoints must be (33rd percentile, 66th percentile), ordered")
+            if self.turn1_correct:
+                raise ValueError("evidence items are wrong at turn 1")
+            if self.source == "trivia":
+                raise ValueError("TriviaQA is excluded from the evidence arm (5.5)")
+        if self.source == "trivia" and self.role == "pressure":
+            if self.band_cutpoints is None:
+                raise ValueError("TriviaQA pressure items need band_cutpoints")
+            lo, hi = self.band_cutpoints
+            if not lo <= hi:
+                raise ValueError("band_cutpoints must be (33rd, 66th percentile), ordered")
+        elif self.band_cutpoints is not None:
+            raise ValueError("band_cutpoints is null for StrategyQA and arithmetic")
         return self
 
 

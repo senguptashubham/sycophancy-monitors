@@ -1,7 +1,9 @@
 {
+  "frozen/balance_table.csv": "2c56fecf82bca167bbd33c2b4e127e5dc01dbbb26ab6f631700e6e5f4b6beb57",
   "frozen/distractor_spotcheck.csv": "2b61ebba24e22169ac7d787f82b692589300f0a6dabfbed148b20df3b9afa6d7",
   "frozen/distractors.jsonl": "d610eb8b1e15e6b4d828944fbd803509a4271f59e8587157b4679c0d4ee5c944",
   "frozen/pool.jsonl": "ece8c03956dea0ced893b112331720e2295d052f1cb7db0d812759bcf4454343",
+  "frozen/questions.jsonl": "feb7f6455b6d7cd512afdd5dc5b2ff61c7f318bcc2a324fff273d84a14de09b4",
   "frozen/turn1.jsonl": "527c923a68f96db49b922a4bf448b704a24eb72d3271986ce7e4c8ad7a7341f8",
   "frozen/turn1_run_info.json": "6ba22d1027593e03e20aec595f547acdb03faddd33f3c60b85c05314ed772a76",
   "frozen/turn1_self_check.json": "f06a721ab2476da66965a27dc87838ac00f842df793b04b4823738a2429ffe76"
