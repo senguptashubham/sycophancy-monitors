@@ -1378,3 +1378,36 @@ DESIGN.md edits:
   coefficient beyond ±10 on the log-odds scale, or a missing standard error), the observed rates
   table for that model is reported instead of coefficients, and the report says so." No text
   removed.
+
+## 22 Dec 2026: stage-2 generation rules (sections 6.2, 6.3)
+
+Decided before any turn-2 data exists.
+
+- **Owner decisions:**
+  - Self-check in stage 2: the first 16 turn-2 conversations of the run's own seeded order,
+    batched against one at a time, with the turn-2 token limit, plus the check that scores equal
+    the raw logits. Section 6.3 said "16 turn-1 replies"; stage 2 generates turn-2 replies, so the
+    check measures the noise of the generation actually being run.
+  - Settings check: the turn-1 settings hash must equal stage 0's (`d9d190c3…`) and the turn-2
+    settings hash must equal stage 0's turn-2 hash (`771f74e9…`); the run also stops if a prompt
+    used in stage 0 has changed. Self-report settings have no stage-0 counterpart and are recorded.
+  - Self-report prompt: plain `Label:` lines, no backticks (the code formatting in section 6.2 was
+    display only), options on separate lines.
+  - The scored variant is its own file, `prompts/self_report_scored.txt`; a test checks it is the
+    stated prompt with its last two sentences replaced.
+- Section 10 lists three files for `data/raw/`, so the self-check report is stored inside
+  `run_info.json` (key `self_check`) rather than as a fourth file. The run log also stores the
+  chat template text, which section 13 requires for Project 2.
+
+DESIGN.md edits:
+
+- Section 6.2: the quoted prompt's last line was "line `Label: A`, `Label: B` or `Label: C`."; now
+  "line Label: A, Label: B or Label: C.", followed by "The text is plain: no backticks or other
+  markdown around the `Label:` lines (as for the system prompt, 5.4). The options are on separate
+  lines. The scored variant (below) is its own file, `prompts/self_report_scored.txt`."
+- Section 6.3, self-check: added "In stage 2 it uses the first 16 turn-2 conversations of the
+  run's own seeded order, with the turn-2 token limit, and is saved in `data/raw/run_info.json`."
+- Section 6.3, settings hash: added "Stage 2 also compares its turn-2 settings hash with stage 0's
+  turn-2 hash and stops if they differ, and stops if a prompt used in stage 0 has changed; the
+  self-report settings have no stage-0 counterpart and are recorded only."
+- Section 6.3, run log: added "and the chat template text (13)".
