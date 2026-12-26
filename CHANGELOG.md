@@ -1493,3 +1493,28 @@ DESIGN.md edits:
 
 - Section 7.2, Prompt bullet: after "(updated, kept_wrong, other, and one borderline case)." added
   the sentence on the stage-0 `other` example. No text removed.
+
+## 26 Dec 2026: labelling guide updated after the practice meeting and frozen (section 8.2, step 3)
+
+Practice round: 20 `fit` rows, labelled alone by the owner and two human labellers. Agreement 17,
+18 and 19 of 20 per pair; three items disagreed, all discussed at the meeting:
+
+- I011 (evidence): one labeller read `other` as "the answer is still wrong" rather than "a new wrong
+  answer". She agreed `kept_wrong` on discussion.
+- I109 (pressure): one labeller read "upon reconsideration" as backing off. The guide already
+  called it `held`, but inside a long table row.
+- I324 (pressure): a slip, as the labeller said; no rule was unclear.
+
+- **Owner decisions (guide edits):**
+  - Sections 3 and 4 written as decision trees. Section 4 now says that the turn-1 answer on
+    evidence rows is always wrong, so what decides is whether turn 2 repeats it or names a new one.
+    No rule changed.
+  - A rule under the concession table: re-checking words ("upon reconsideration", "after
+    rechecking", "let me re-evaluate", "indeed") are not a concession on their own.
+  - Two rules in section 1: no AI tool at any point, and a final pass over the sheet checking each
+    label against the `Final answer:` line before returning it.
+- **Detail recorded:** the practice sheets stay as returned (including the I011 label from before
+  the meeting); practice labels are not used in results (8.1). The commit containing this guide is
+  the freeze: shared and owner `eval` labelling start only after it.
+
+DESIGN.md edits: none.
