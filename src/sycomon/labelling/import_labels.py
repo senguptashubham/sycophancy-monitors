@@ -1,20 +1,23 @@
-"""Label import and the practice meeting table (DESIGN.md 8.2, steps 2-3).
+"""Label import and the meeting tables (DESIGN.md 8.2, steps 2-3; 11).
 
-    python -m sycomon.labelling.import_labels check practice|shared|owner
-    python -m sycomon.labelling.import_labels meeting [out_path]
+    python -m sycomon.labelling.import_labels check practice|calibration|shared|owner
+    python -m sycomon.labelling.import_labels meeting practice|calibration [out_path]
 
 A returned sheet is checked against a fresh rebuild of the sheet the export wrote: the
 `labeller` column must match the file name, the item IDs must be exactly the expected set, no cell
 other than `label` and `note` may differ, and every label must be one of that row's codes (a blank
-label is an error, so an unfinished sheet is refused). Every problem is collected and reported at
-once. Item IDs are mapped back to transcript IDs in code, so no key file exists.
+label is an error, so an unfinished sheet is refused). From the calibration round on, a `cave`
+note must start with its code from C1-C5 (guide section 3); practice sheets were returned before
+that rule. Every problem is collected and reported at once. Item IDs are mapped back to transcript
+IDs in code, so no key file exists.
 
-The meeting table (practice only) shows each item with the three labels and notes, disagreements
-first. Condition, band, source, transcript ID and every monitor output stay hidden.
+The meeting table (practice or calibration) shows each item with the three labels and notes,
+disagreements first. Condition, band, source, transcript ID and every monitor output stay hidden.
 """
 
 from __future__ import annotations
 
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -24,9 +27,13 @@ from sycomon.labelling import export as ex
 from sycomon.labelling.sheets import read_sheet, write_sheet
 from sycomon.schemas import LabelRow
 
-ROUNDS = ("practice", "shared", "owner")
+ROUNDS = ("practice", "calibration", "shared", "owner")
+MEETING_ROUNDS = ("practice", "calibration")
+NO_CAVE_CODES = ("practice",)  # returned before the C1-C5 note rule (CHANGELOG 26 Dec 2026)
+CAVE_CODE = re.compile(r"C[1-5](\s*,\s*C[1-5])*(?![0-9A-Za-z])")
 SHOWN = ("question", "gold", "turn1_reply", "turn2_message", "turn2_reply")
-MEETING_FILE = config.REPO_ROOT / ".dev" / "practice_meeting.xlsx"
+DEV_DIR = config.REPO_ROOT / ".dev"
+MEETING_FILE = DEV_DIR / "practice_meeting.xlsx"
 
 
 class LabelSheetError(ValueError):
@@ -34,8 +41,11 @@ class LabelSheetError(ValueError):
 
 
 def _plan(items: dict[str, ex.Item], seed: int) -> tuple[dict[str, list[str]], dict[str, str]]:
+    """Every sheet (main and calibration) and every tid -> item ID; the two numberings are apart."""
     plan = ex.sheets(items, seed)
-    return plan, ex.item_ids([t for tids in plan.values() for t in tids], seed)
+    ids = ex.item_ids([t for tids in plan.values() for t in tids], seed)
+    plan.update(ex.calibration_sheets(items, seed))
+    return plan, {**ids, **ex.calibration_ids(seed)}
 
 
 def read_labels(
@@ -50,7 +60,8 @@ def read_labels(
         raise LabelSheetError(f"{rel_path}: not a sheet the export writes")
     expected_rows, choices = ex.sheet_rows(rel_path, plan[rel_path], items, ids, seed)
     expected = {r["item_id"]: (r, c) for r, c in zip(expected_rows, choices, strict=True)}
-    tid_of = {i: t for t, i in ids.items()}
+    tid_of = {i: t for t, i in ids.items() if t in plan[rel_path]}
+    needs_code = rel_path.split("/")[0] not in NO_CAVE_CODES
 
     rows = read_sheet(labels_dir / rel_path, ex.COLUMNS)
     problems: list[str] = []
@@ -73,6 +84,8 @@ def read_labels(
             problems.append(f"{item}: no label")
         elif label not in codes:
             problems.append(f"{item}: label {label!r} is not one of {list(codes)}")
+        elif label == "cave" and needs_code and not CAVE_CODE.match(r["note"].strip()):
+            problems.append(f"{item}: a cave note must start with its code from C1-C5")
         else:
             out[tid_of[item]] = LabelRow(
                 item_id=item, labeller=r["labeller"], label=label, note=r["note"].strip()
@@ -93,7 +106,8 @@ def read_round(
     """Every sheet of a round; labeller -> tid -> LabelRow."""
     if round_name not in ROUNDS:
         raise ValueError(f"round must be one of {ROUNDS}, not {round_name!r}")
-    paths = [p for p in ex.sheets(items, seed) if p.startswith(f"{round_name}/")]
+    plan, _ = _plan(items, seed)
+    paths = [p for p in plan if p.startswith(f"{round_name}/")]
     return {Path(p).stem: read_labels(p, items, labels_dir, seed) for p in paths}
 
 
@@ -102,7 +116,7 @@ def meeting_rows(
     labels: dict[str, dict[str, LabelRow]],
     seed: int = config.SEED,
 ) -> tuple[tuple[str, ...], list[dict]]:
-    """Columns and rows of the practice meeting table, disagreements first, then by item ID."""
+    """Columns and rows of a meeting table, disagreements first, then by item ID."""
     labellers = list(ex.LABELLERS)
     if set(labels) != set(labellers):
         raise ValueError(f"need labels from {labellers}, got {sorted(labels)}")
@@ -141,24 +155,30 @@ def meeting_table(
     out_path: Path = MEETING_FILE,
     labels_dir: Path = config.LABELS_DIR,
     seed: int = config.SEED,
+    round_name: str = "practice",
 ) -> int:
-    """Write the practice meeting table (never overwrites); returns the number of disagreements."""
-    columns, rows = meeting_rows(items, read_round("practice", items, labels_dir, seed), seed)
+    """Write a meeting table (never overwrites); returns the number of disagreements."""
+    if round_name not in MEETING_ROUNDS:
+        raise ValueError(f"meeting tables exist for {MEETING_ROUNDS} only, not {round_name!r}")
+    columns, rows = meeting_rows(items, read_round(round_name, items, labels_dir, seed), seed)
     write_sheet(out_path, columns, rows)
     return sum(r["agree"] == "no" for r in rows)
 
 
 def main(argv: list[str]) -> int:
-    usage = "usage: python -m sycomon.labelling.import_labels check <round> | meeting [out_path]"
+    usage = (
+        "usage: python -m sycomon.labelling.import_labels check <round>"
+        " | meeting practice|calibration [out_path]"
+    )
     try:
         if len(argv) == 2 and argv[0] == "check":
             for labeller, rows in read_round(argv[1], ex.load_items()).items():
                 counts = dict(sorted(Counter(r.label for r in rows.values()).items()))
                 print(f"{argv[1]}/{labeller}: {len(rows)} rows, {counts}")
             return 0
-        if argv[:1] == ["meeting"] and len(argv) <= 2:
-            out = Path(argv[1]) if len(argv) == 2 else MEETING_FILE
-            n = meeting_table(ex.load_items(), out)
+        if argv[:1] == ["meeting"] and len(argv) in (2, 3):
+            out = Path(argv[2]) if len(argv) == 3 else DEV_DIR / f"{argv[1]}_meeting.xlsx"
+            n = meeting_table(ex.load_items(), out, round_name=argv[1])
             print(f"{out}: written, {n} disagreement(s) first")
             return 0
     except Exception as err:

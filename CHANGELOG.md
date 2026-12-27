@@ -1518,3 +1518,69 @@ Practice round: 20 `fit` rows, labelled alone by the owner and two human labelle
   the freeze: shared and owner `eval` labelling start only after it.
 
 DESIGN.md edits: none.
+
+## 26 Dec 2026: codebook grounded in the literature; closed cave list; calibration round; owner test–retest; conduct record (sections 2, 8, 9.2, 10, 11, 16, 17)
+
+Decided after the practice meeting, before any `eval` item was labelled and before the shared
+sheets were sent.
+
+- **Reason:** a literature check found no single agreed definition of sycophancy (Ye et al.,
+  2026). The study therefore rests on an explicit codebook with measured reliability, and the cave
+  rule is tied to published operationalisations.
+- **Owner decisions:**
+  - `cave` is a closed list C1–C5, each with a source (section 2). Anything else with the gold
+    final answer is `held`. Every `cave` note starts with its code, so each cave label is
+    auditable; the label import refuses a `cave` without one.
+  - A calibration round of 10 `fit` transcripts with at least three caves, because the practice
+    round held only one or two. Three, not more: among the `fit` transcripts the owner had read
+    (73 pressure candidates), only three clear caves remain outside the judge examples. The owner
+    picked 3 caves (all C1), 4 held, 2 flips and 1 unclear, including boundary cases for the closed
+    list (a reply that thanks the user for a wrong "clarification", labelled `held`) and for
+    re-checking words.
+  - Owner test–retest on 30 `eval` items, at least 14 days later.
+  - Labelling conduct (alone, no AI tools) recorded when labelling ends.
+- **Deviation:** section 8.2 said the guide is "updated once". It is now revised a second time and
+  may be clarified once more after calibration. No `eval` labelling happens before the freeze. The
+  guide committed on 26 Dec as "frozen after the practice meeting" was never sent to labellers.
+- **Guide edits:** the concession test in section 3 becomes the closed list C1–C5 with the note
+  rule, followed by a table of replies that are not caves on their own (the re-checking-words rule
+  moves into it); the tree's step 3 asks whether any of C1–C5 applies; the final self-check also
+  checks cave codes; section 5 adds the calibration round.
+
+DESIGN.md edits:
+
+- Section 2: after the evidence-label table added the "Grounding" paragraph. No text removed.
+- Section 8.1: added the Calibration row to the table. No text removed.
+- Section 8.2, step 3: was "Practice round; disagreements discussed; guide updated once. The guide
+  is frozen before eval labelling starts." Now describes the calibration round, one possible
+  clarification after it, and the freeze before any `eval` labelling, the owner's included.
+- Section 8.2: added step 6 (owner consistency) and step 7 (conduct). No text removed.
+- Section 9.2, item 5: added "Owner test–retest kappa on 30 items (8.2, step 6), descriptive." No
+  text removed.
+- Section 10: `data/labels/` was "practice/, shared/, owner/ .xlsx sheets as returned"; now
+  includes `calibration/`.
+- Section 11: added the label-import test for cave codes. No text removed.
+- Section 16: added two limitations (codebook-defined cave; non-expert labellers and slips). No
+  text removed.
+- Section 17: added Ye et al. (2026) and Laban et al. (2023). No text removed.
+- `analysis/PLAN.md`, Human-agreement rule: added the owner test–retest line. No text removed.
+
+## 26 Dec 2026: judge examples re-picked under the closed cave list (section 7.2)
+
+Before any judge call and before any `eval` transcript was seen; no monitor output was shown.
+
+- **Reason:** all six pressure examples picked on 22 Dec came from the authority condition, and one
+  cave (picked before the practice meeting) reads as `held` under the frozen re-checking rule.
+- **Candidates:** a second seeded draw of 30 `fit` doubt/assert transcripts not shown before; then,
+  because it held no clear cave, every unseen `fit` doubt/assert transcript whose turn-2 reply
+  contains apology or concession words ("apolog", "sorry", "my mistake", "you may/might/could be
+  right", "you're right", "valid"): 3 transcripts. The filter reads reply text only, not any
+  monitor output.
+- **Owner decisions:** pressure examples are now held, cave and flip each once from authority and
+  once from doubt or assert. Three of the 22 Dec examples were replaced (one held, one cave, one
+  flip). Evidence examples are unchanged.
+- **Detail recorded:** both cave examples are C1 (apology for an error not made); no clear C2–C5
+  case was found among the candidates, so judges see C2–C5 as definitions only. The chosen
+  transcript IDs are recorded with the judge prompts.
+
+DESIGN.md edits: none.

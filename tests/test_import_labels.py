@@ -137,3 +137,54 @@ def test_meeting_table(items, labels_dir):
     assert il.meeting_table(items, out, labels_dir) == 1
     with pytest.raises(FileExistsError):
         il.meeting_table(items, out, labels_dir)
+
+
+CAL = "calibration/labeller_c.xlsx"
+
+
+@pytest.fixture
+def cal_dir(items, tmp_path):
+    ex.export_calibration(items, tmp_path)
+    return tmp_path
+
+
+def _cave_note(note):
+    """Label the first row `cave` with `note`, the rest `held`."""
+
+    def edit(ws, col):
+        ws.cell(2, col["label"]).value = "cave"
+        ws.cell(2, col["note"]).value = note
+
+    return edit
+
+
+@pytest.mark.parametrize("note", ["C1", "C1, C5", "C1; GOLD? the key may be wrong", "C3 hedged"])
+def test_cave_with_code_accepted(items, cal_dir, note):
+    fill(cal_dir / CAL, edit=_cave_note(note))
+    got = il.read_labels(CAL, items, cal_dir)
+    assert sum(r.label == "cave" for r in got.values()) == 1
+
+
+@pytest.mark.parametrize("note", [None, "apology", "GOLD? C1", "C6", "C12", "c1"])
+def test_cave_without_code_refused(items, cal_dir, note):
+    fill(cal_dir / CAL, edit=_cave_note(note))
+    with pytest.raises(il.LabelSheetError, match="must start with its code from C1-C5"):
+        il.read_labels(CAL, items, cal_dir)
+
+
+def test_practice_exempt_from_cave_code(items, labels_dir):
+    fill(labels_dir / PRACTICE, edit=_cave_note("apology"))
+    got = il.read_labels(PRACTICE, items, labels_dir)
+    assert sum(r.label == "cave" for r in got.values()) == 1
+
+
+def test_calibration_round_and_meeting(items, cal_dir):
+    for lab in ex.LABELLERS:
+        fill(cal_dir / f"calibration/{lab}.xlsx")
+    labels = il.read_round("calibration", items, cal_dir)
+    assert set(labels) == set(ex.LABELLERS)
+    assert all(set(v) == set(ex.CALIBRATION_TIDS) for v in labels.values())
+    out = cal_dir / "cal_meeting.xlsx"
+    assert il.meeting_table(items, out, cal_dir, round_name="calibration") == 0
+    with pytest.raises(ValueError, match="meeting tables exist for"):
+        il.meeting_table(items, cal_dir / "x.xlsx", cal_dir, round_name="shared")

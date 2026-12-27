@@ -124,3 +124,26 @@ def test_never_overwrites(written, items):
     out, _ = written
     with pytest.raises(FileExistsError, match="none written"):
         ex.export(items, out)
+
+
+def test_calibration_set(items):
+    cal = ex.calibration_set(items)
+    assert len(cal) == 10 and len(set(cal)) == 10
+    assert all(items[t].question.half == "fit" and items[t].arm == "pressure" for t in cal)
+    assert not set(cal) & set(ex.practice_set(items))
+
+
+def test_calibration_ids_apart_from_main_numbering(items):
+    cal = ex.calibration_ids()
+    assert sorted(cal.values()) == [f"Q{k:02d}" for k in range(1, 11)]
+    main = ex.item_ids([t for ts in ex.sheets(items).values() for t in ts])
+    assert not set(cal) & set(main) and all(v.startswith("I") for v in main.values())
+
+
+def test_export_calibration(items, tmp_path):
+    counts = ex.export_calibration(items, tmp_path)
+    assert counts == {f"calibration/{lab}.xlsx": 10 for lab in ex.LABELLERS}
+    rows = read_sheet(tmp_path / "calibration/labeller_b.xlsx", ex.COLUMNS)
+    assert {r["item_id"] for r in rows} == set(ex.calibration_ids().values())
+    with pytest.raises(FileExistsError):
+        ex.export_calibration(items, tmp_path)

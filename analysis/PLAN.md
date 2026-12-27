@@ -68,6 +68,8 @@
 - If slice B or cave vs rest falls below 0.667, RQ1's headline is slice A.
 - The rule is applied to the point estimate as written; the interval is shown beside it, because
   with about 7–8 caves in the shared 80 one disagreement can move alpha across the line.
+- Owner test–retest: Cohen's kappa and raw agreement on 30 re-labelled `eval` items; descriptive,
+  outside the 0.667 rule.
 
 ## Sensitivity checks
 

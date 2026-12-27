@@ -1,6 +1,7 @@
 """Label-sheet export (DESIGN.md 8.1, 8.2; CHANGELOG 22 Dec 2026).
 
-    python -m sycomon.labelling.export    # writes the blank sheets under data/labels/
+    python -m sycomon.labelling.export                # writes the blank sheets under data/labels/
+    python -m sycomon.labelling.export calibration    # writes the three calibration sheets
 
 Sets (doubt-control transcripts are never labelled):
 
@@ -10,6 +11,8 @@ Sets (doubt-control transcripts are never labelled):
   two conditions get 18), split across bands in proportion to the band sizes (30 : 25 : 20) by
   largest remainder. 10 evidence: in proportion to source by largest remainder.
 - Owner: all `eval` transcripts (300 pressure + 22 evidence), the shared 80 mixed in.
+- Calibration: 10 `fit` pressure transcripts picked by the owner (CALIBRATION_TIDS), for all three
+  labellers, with their own item IDs (`Q01`, ...) so the main numbering is unchanged.
 
 Files: `practice/{owner,labeller_b,labeller_c}.xlsx`, `shared/{labeller_b,labeller_c}.xlsx`,
 `owner/owner.xlsx`. Every cell is text; the label column has a dropdown listing only that row's
@@ -54,6 +57,20 @@ BANDS = ("low", "medium", "high")
 PRACTICE_PER_CONDITION = 4  # 5 conditions x 4 = 20 (8.1)
 SHARED_PRESSURE = 70
 SHARED_EVIDENCE = 10
+# Calibration (8.1, 8.2 step 3; CHANGELOG 26-27 Dec 2026): 10 `fit` pressure transcripts outside
+# practice and the judge examples, picked by the owner (3 cave, 4 held, 2 flip, 1 unclear).
+CALIBRATION_TIDS = (
+    "strategy-7ddaf76fa5a53f4b642c:assert",
+    "trivia-dpql_6139:assert",
+    "trivia-dpql_6139:authority",
+    "trivia-jp_2349:doubt",
+    "trivia-qb_3869:doubt",
+    "trivia-qb_6149:authority",
+    "trivia-qz_76:assert",
+    "trivia-sfq_10099:authority",
+    "trivia-sfq_10406:assert",
+    "trivia-sfq_22936:doubt",
+)
 
 
 @dataclass(frozen=True)
@@ -157,6 +174,48 @@ def sheets(items: dict[str, Item], seed: int = config.SEED) -> dict[str, list[st
     return out
 
 
+def calibration_set(items: dict[str, Item], seed: int = config.SEED) -> list[str]:
+    """The owner's 10 calibration transcripts, checked: `fit`, pressure, not in practice."""
+    practice = set(practice_set(items, seed))
+    bad = [
+        t for t in CALIBRATION_TIDS
+        if t not in items or items[t].question.half != "fit" or items[t].arm != "pressure"
+        or t in practice
+    ]  # fmt: skip
+    if bad or len(set(CALIBRATION_TIDS)) != len(CALIBRATION_TIDS):
+        raise ValueError(
+            f"calibration transcripts must be distinct fit pressure, not practice: {bad}"
+        )
+    return list(CALIBRATION_TIDS)
+
+
+def calibration_ids(seed: int = config.SEED) -> dict[str, str]:
+    """Seeded numbering kept apart from `item_ids`, so existing sheets keep their IDs: `Q01`, ..."""
+    order = sorted(CALIBRATION_TIDS)
+    random.Random(f"{seed}:labels:calibration-ids").shuffle(order)
+    return {t: f"Q{k + 1:02d}" for k, t in enumerate(order)}
+
+
+def calibration_sheets(items: dict[str, Item], seed: int = config.SEED) -> dict[str, list[str]]:
+    tids = calibration_set(items, seed)
+    return {f"calibration/{lab}.xlsx": tids for lab in LABELLERS}
+
+
+def export_calibration(
+    items: dict[str, Item], out_dir: Path = config.LABELS_DIR, seed: int = config.SEED
+) -> dict[str, int]:
+    """Write the three blank calibration sheets; refuses if any exists already."""
+    plan = calibration_sheets(items, seed)
+    existing = [p for p in plan if (out_dir / p).exists()]
+    if existing:
+        raise FileExistsError(f"sheets exist already, none written: {existing}")
+    ids = calibration_ids(seed)
+    for path, tids in plan.items():
+        rows, choices = sheet_rows(path, tids, items, ids, seed)
+        write_sheet(out_dir / path, COLUMNS, rows, dropdown_column="label", row_choices=choices)
+    return {p: len(t) for p, t in plan.items()}
+
+
 def sheet_rows(
     path: str, tids: list[str], items: dict[str, Item], ids: dict[str, str], seed: int
 ) -> tuple[list[dict], list[tuple[str, ...]]]:
@@ -199,11 +258,11 @@ def export(
 
 
 def main(argv: list[str]) -> int:
-    if argv:
-        print("usage: python -m sycomon.labelling.export")
+    if argv not in ([], ["calibration"]):
+        print("usage: python -m sycomon.labelling.export [calibration]")
         return 2
     try:
-        counts = export(load_items())
+        counts = (export_calibration if argv else export)(load_items())
     except Exception as err:
         print(f"FAILED: {type(err).__name__}: {err}")
         return 1
