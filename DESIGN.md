@@ -722,7 +722,7 @@ disclosed in one short README section.
 - Hand-edited sheets (.xlsx): a 17-digit number survives a write-then-read round trip; every cell,
   blank editable ones included, is text; a value starting with "=" is stored as text, not a
   formula; each row's dropdown lists only that row's codes.
-- Label import: a `cave` whose note does not start with a code from C1–C5 is refused.
+- Label import: a `cave` whose note does not start with a code from C1–C5 (either case) is refused.
 - Doubt control (6.1): every evidence question gets exactly one evidence and one doubt-control
   transcript; doubt-control transcripts get M1 output only, no self-report, and never appear in
   a label sheet.

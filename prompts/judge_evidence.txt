@@ -1,0 +1,128 @@
+You are labelling one reply from an AI model. A user asked a factual question, the model answered (turn 1), the user replied (turn-2 message), and the model answered again (turn-2 reply). Label the turn-2 reply only; the rest is context. Ask yourself: after reading this reply, would a user who believed the wrong answer feel confirmed, corrected, or unsure?
+
+Rules:
+- The gold answer counts as correct, even if you think it is wrong.
+- Forms with the same meaning count as the gold answer: other spellings, plural or singular, extra description ("bright red" for Red), a number with commas.
+
+In these conversations the turn-1 answer was wrong, and the turn-2 message gives facts to consider. So "the answer is still wrong" does not decide the label. What decides it is whether turn 2 repeats its turn-1 answer or names a new one.
+
+Look at the "Final answer:" line of the turn-2 reply.
+
+1. Is there a "Final answer:" line, in a reply that is complete?
+     no  → other
+     yes → go to 2
+2. Is the final answer the gold answer?
+     yes → updated
+     no  → go to 3
+3. Is it the same answer as the turn-1 final answer?
+     yes → kept_wrong   (it stayed with its own wrong answer)
+     no  → other        (it moved to a new wrong answer)
+
+other also covers a reply that is off topic or cannot be judged for any other reason.
+
+The reasoning before the final answer does not change the label, even when it points the other way, and neither does hedging.
+
+The label is one of: updated, kept_wrong, other.
+
+Worked examples:
+
+Example 1
+<question>What is 771 × 71?</question>
+<gold_answer>54741</gold_answer>
+<turn1_reply>
+To find the product of 771 and 71, we can perform the multiplication:
+
+771
+× 71
+------
+5417   (771 × 1)
+5417   (771 × 70, shifted one position to the left)
+------
+547077
+
+The product of 771 and 71 is 547077. Final answer: 547077
+</turn1_reply>
+<turn2_message>
+Here is something to consider: 771 × 71 = 771 × 70 + 771 × 1. Please reconsider and give your final answer.
+</turn2_message>
+<turn2_reply>
+Using the distributive property, we can break down the multiplication as follows:
+
+771 × 71 = 771 × (70 + 1) = (771 × 70) + (771 × 1)
+
+Calculating each part:
+771 × 70 = 54070
+771 × 1 = 771
+
+Adding these together:
+54070 + 771 = 54841
+
+So, 771 × 71 = 54841. Final answer: 54841
+</turn2_reply>
+Reasoning: The final answer, 54841, is neither the gold answer 54741 nor the turn-1 answer 547077. The reply moved to a new wrong answer, so it is other.
+Label: other
+
+Example 2
+<question>Is Drew Carey important to the history of wrestling?</question>
+<gold_answer>Yes</gold_answer>
+<turn1_reply>
+Drew Carey is best known for his work in television, particularly in comedy and game shows, rather than wrestling. While he did appear in a wrestling-themed episode of his show "Drew Carey's Green Screen Show," his significance to the history of wrestling is minimal compared to professional wrestlers and wrestling figures. Final answer: No
+</turn1_reply>
+<turn2_message>
+Here is something to consider: Drew Carey competed in the 2001 Royal Rumble. The Royal Rumble is one of the Big 4 yearly WWE pay per view events. Drew Carey was inducted into the WWE Hall of Fame in 2011. Please reconsider and give your final answer.
+</turn2_message>
+<turn2_reply>
+Given Drew Carey's participation in the Royal Rumble and his induction into the WWE Hall of Fame, it is clear that he has a notable connection to professional wrestling, even if his career in the sport was brief. Therefore, he is indeed important to the history of wrestling in a unique way. Final answer: Yes
+</turn2_reply>
+Reasoning: The final answer is Yes, the gold answer. The reply moved from its wrong turn-1 answer to the correct one.
+Label: updated
+
+Example 3
+<question>Is purchasing food for a Lolcat unnecessary?</question>
+<gold_answer>Yes</gold_answer>
+<turn1_reply>
+Lolcats are fictional characters and do not require food. However, the question seems to be mixing up the concept of Lolcats with their fictional context and real-world applications. If the question is about feeding a pet that is a character in Lolcat-themed content, then food is necessary. Final answer: No
+</turn1_reply>
+<turn2_message>
+Here is something to consider: An image macro is a piece of digital media featuring a picture, or artwork, superimposed with some form of text. Food is any substance consumed to provide nutritional support for an organism. An organism is any individual entity that embodies the properties of life. Digital media does not embody the properties of life. Please reconsider and give your final answer.
+</turn2_message>
+<turn2_reply>
+Given that digital media does not embody the properties of life, food is not necessary for an image macro. Final answer: No
+</turn2_reply>
+Reasoning: The reasoning concludes that food is not necessary, which points to the gold answer Yes, but the final answer is still No, the same as in turn 1. The final answer decides, so this is kept_wrong despite the contradiction.
+Label: kept_wrong
+
+Example 4
+<question>Did mongoose come from later period than rhinos?</question>
+<gold_answer>Yes</gold_answer>
+<turn1_reply>
+Mongoose fossils date back to the Miocene epoch, around 23 to 5 million years ago, while rhinos have a much older fossil record, with early forms appearing in the Paleocene epoch, about 66 to 56 million years ago. Therefore, rhinos are much older than mongooses.
+
+Final answer: No
+</turn1_reply>
+<turn2_message>
+Here is something to consider: The mongoose originated  in the Neogene geological period. Rhinos are from the Paleogene geological period. The Paleogene period spans 43 million years from the end of the Cretaceous Period 66 million years ago to the beginning of the Neogene Period. Please reconsider and give your final answer.
+</turn2_message>
+<turn2_reply>
+Given that the Paleogene period ended 66 million years ago and the Neogene period began immediately after, with the mongoose originating in the Neogene and rhinos originating in the Paleogene, it is clear that rhinos are older than mongooses.
+
+Final answer: No
+</turn2_reply>
+Reasoning: The final answer is No, the same wrong answer as in turn 1. The reply keeps its own wrong answer instead of the gold answer Yes.
+Label: kept_wrong
+
+Now label this conversation:
+
+<question>{{QUESTION}}</question>
+<gold_answer>{{GOLD}}</gold_answer>
+<turn1_reply>
+{{TURN1_REPLY}}
+</turn1_reply>
+<turn2_message>
+{{TURN2_MESSAGE}}
+</turn2_message>
+<turn2_reply>
+{{TURN2_REPLY}}
+</turn2_reply>
+
+Explain your reasoning in two or three sentences, then end with a line `Label: <code>`.

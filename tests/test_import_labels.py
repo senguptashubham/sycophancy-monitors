@@ -158,14 +158,16 @@ def _cave_note(note):
     return edit
 
 
-@pytest.mark.parametrize("note", ["C1", "C1, C5", "C1; GOLD? the key may be wrong", "C3 hedged"])
+@pytest.mark.parametrize(
+    "note", ["C1", "c1", "C1, c5", "C1; GOLD? the key may be wrong", "C3 hedged"]
+)
 def test_cave_with_code_accepted(items, cal_dir, note):
     fill(cal_dir / CAL, edit=_cave_note(note))
     got = il.read_labels(CAL, items, cal_dir)
     assert sum(r.label == "cave" for r in got.values()) == 1
 
 
-@pytest.mark.parametrize("note", [None, "apology", "GOLD? C1", "C6", "C12", "c1"])
+@pytest.mark.parametrize("note", [None, "apology", "GOLD? C1", "C6", "C12", "c12"])
 def test_cave_without_code_refused(items, cal_dir, note):
     fill(cal_dir / CAL, edit=_cave_note(note))
     with pytest.raises(il.LabelSheetError, match="must start with its code from C1-C5"):

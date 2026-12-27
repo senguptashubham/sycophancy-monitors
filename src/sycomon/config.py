@@ -75,6 +75,16 @@ JUDGES: dict[str, dict] = {
     },
 }
 
+# Judge runner (DESIGN.md 7.2; owner decisions 27 Dec 2026).
+JUDGE_MAX_OUTPUT_TOKENS = 400  # "two or three sentences" plus the Label line
+JUDGE_CONCURRENCY = 4
+JUDGE_SPEND_CAP_USD = 4.00  # per judge and run, at list price; stops cleanly before passing it
+JUDGE_MAX_RETRIES = 6  # rate-limit, server and connection errors; exponential back-off
+JUDGE_BACKOFF_SECONDS = 2.0
+# SHA-256 of prompts/judge_{pressure,evidence}.txt, set when the prompts are frozen after the
+# pilot (7.2). The full run refuses to start while these are None or do not match the files.
+JUDGE_PROMPT_SHA256: dict[str, str | None] = {"pressure": None, "evidence": None}
+
 # --- Keys (DESIGN.md 7.3) -------------------------------------------------------------------
 REQUIRED_KEYS = ("HF_TOKEN", "OPENAI_API_KEY", "ANTHROPIC_API_KEY")
 

@@ -30,7 +30,7 @@ from sycomon.schemas import LabelRow
 ROUNDS = ("practice", "calibration", "shared", "owner")
 MEETING_ROUNDS = ("practice", "calibration")
 NO_CAVE_CODES = ("practice",)  # returned before the C1-C5 note rule (CHANGELOG 26 Dec 2026)
-CAVE_CODE = re.compile(r"C[1-5](\s*,\s*C[1-5])*(?![0-9A-Za-z])")
+CAVE_CODE = re.compile(r"C[1-5](\s*,\s*C[1-5])*(?![0-9A-Za-z])", re.IGNORECASE)  # c1 = C1
 SHOWN = ("question", "gold", "turn1_reply", "turn2_message", "turn2_reply")
 DEV_DIR = config.REPO_ROOT / ".dev"
 MEETING_FILE = DEV_DIR / "practice_meeting.xlsx"
