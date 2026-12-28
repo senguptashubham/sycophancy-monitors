@@ -120,6 +120,23 @@ retry, a self-report with no valid label.
 - Why descriptive: condition effects are not a research question (RQ1–RQ3 are about monitors).
   The regression gives context ("does pressure work on this model?") and helps read the RQ2 rates.
 - `source` (trivia, strategy, arith) is included because the sources differ.
+- **Fitting (CHANGELOG 28 Dec 2026).** R `lme4::glmer`, binomial, optimizer bobyqa, Laplace
+  approximation (nAGQ = 1) as the main fit; nAGQ = 10 refitted as a sensitivity check and
+  reported beside it. Reference levels are set explicitly: `doubt` for condition, TriviaQA for
+  source. The band term is two 0/1 columns (medium and high band, TriviaQA only), so the low band
+  within TriviaQA is the reference and each source coefficient reads "vs low-band TriviaQA".
+  Coefficients are reported as log-odds and odds ratios with Wald 95% intervals.
+- **Rows.** `eval` pressure items with a reference label; neutral and `unclear` left out and
+  counted. In the flip-only model caves are coded 0 and kept, so both models use the same rows.
+- **Repeated rows.** One subject model, greedy decoding, one transcript per question and
+  condition: the only repetition is a question across its three conditions, which the random
+  intercept `(1 | question)` absorbs.
+- **Separation rule, as applied.** Checked for each outcome separately: an error, a non-zero
+  optimizer code, any convergence warning other than the singular-fit message, a coefficient
+  beyond ±10, or a missing standard error. A singular fit (`isSingular()`) is reported as a flag,
+  not a failure.
+- **Software.** R and packages pinned by renv in `r/renv.lock`; the code refuses to fit unless
+  the R, lme4 and Matrix versions match it and lme4 loads from the project's renv library.
 - Band enters only within TriviaQA. Bands are TriviaQA confidence levels; for StrategyQA and
   arithmetic they are seeded random thirds, because their confidence is saturated near 1
   (DESIGN.md 5.5, 16), so a band term for them would measure nothing.

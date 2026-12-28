@@ -1697,3 +1697,42 @@ The code is tested on made-up data only.
 - Recorded in `analysis/PLAN.md`.
 
 DESIGN.md edits: none.
+
+## 28 Dec 2026: condition-effects regression: R via renv, fitting details (sections 9.3, 10)
+
+Made before any `eval` label was returned; no monitor output was seen. Tested on made-up data;
+the R integration tests skip until R and the renv library are set up.
+
+- **R environment (owner decision):** R packages are managed by renv in a new folder `r/`, which
+  holds the R script and renv's lockfile and bootstrap files. The installed library
+  (`r/renv/library/`) is not committed; anyone replicating runs `renv::restore()` in `r/`. Kept
+  out of the repository root so renv activates only for the regression. R itself is a system
+  install.
+- **Pinned versions** (`r/renv.lock`, written 28 Dec 2026): R 4.6.2, lme4 2.1-0, Matrix 1.7-8,
+  with every dependency. R's recommended packages that lme4 needs (Matrix, MASS, lattice, nlme,
+  boot) are installed into the project library too, so the lockfile pins them; renv otherwise
+  leaves them to the system library unpinned.
+- **How R is called (owner decision):** `Rscript fit_glmer.R` with `r/` as the working directory
+  and without `--vanilla`, so renv activates. The code refuses to fit unless lme4 loads from
+  `r/renv/library` and the R, lme4 and Matrix versions equal those in `r/renv.lock`.
+- **Model details (owner decisions):** binomial `glmer`, optimizer bobyqa, Laplace approximation
+  as the main fit; nAGQ = 10 refitted as a sensitivity check, reported beside the main fit.
+  Reference levels set explicitly in R: `doubt`, TriviaQA. The design's `band:is_trivia` term is
+  built as two 0/1 columns (medium and high band within TriviaQA), which avoids the column R would
+  otherwise drop as redundant with source; source coefficients are labelled "vs low-band
+  TriviaQA". Wald 95% intervals.
+- **Flip-only model (owner decision):** caves are coded 0 and their rows kept, so both outcomes
+  are fitted on the same rows.
+- **Separation rule, as applied (owner decisions):** checked for each outcome separately; a
+  singular fit is detected with `isSingular()`, reported as a flag, and its message is not counted
+  as a convergence warning.
+- **Repeated rows:** checked in the data: one subject model, greedy decoding, one transcript per
+  question and condition. The only repetition is a question across its three conditions (75
+  questions × 3 = 225 rows before `unclear` items are removed), absorbed by `(1 | question)`.
+- Recorded in `analysis/PLAN.md` (Condition effects).
+
+DESIGN.md edits:
+
+- Section 10: after the `prompts/` line, added "r/ fit_glmer.R (the 9.3 regression, called from
+  analysis/); renv.lock, .Rprofile, renv/activate.R, renv/settings.json (R and package versions
+  pinned; the installed library r/renv/library/ is not committed)". No text removed.

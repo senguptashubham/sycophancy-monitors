@@ -658,6 +658,9 @@ src/sycomon/         (package name can be changed before first commit)
   labelling/         sheet export, label import, agreement statistics
   analysis/          metrics, bootstrap, mixed-effects model, McNemar, figures
 prompts/             every prompt as a text file; hashes logged
+r/                   fit_glmer.R (the 9.3 regression, called from analysis/); renv.lock,
+                     .Rprofile, renv/activate.R, renv/settings.json (R and package versions
+                     pinned; the installed library r/renv/library/ is not committed)
 notebooks/           00_exploration, 01_build_dataset, 02_generate (thin)
 data/MANIFEST.json   SHA-256 hashes of every file in data/frozen/ and data/raw/
 data/frozen/         questions.jsonl, balance_table.csv; stage-1 records: pool.jsonl,
