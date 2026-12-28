@@ -212,3 +212,22 @@ retry, a self-report with no valid label.
   RQ2, and RQ3 are recomputed without flagged items, then shown beside the main results.
 - **Reported:** the number of flagged items, per arm and per condition, and which labellers
   flagged them.
+
+## Outputs (DESIGN.md 10; CHANGELOG 28 Dec 2026)
+
+- `python -m sycomon.analysis.run_all` writes every table as CSV, the four figures as PNG and SVG,
+  and `run_info.json` to `results/`. Missing values are written `NA`.
+- **Tables.** Agreement (`agreement_alpha`, `agreement_kappa`), `reference_labels`, `gold_flags`;
+  RQ1 (`rq1_agreement`, `rq1_confusion`, `rq1_auroc`, `rq1_evidence`); RQ2 (`rq2_rates`,
+  `neutral_baseline`, `unclear_by_condition`); `rq3`; `comparisons` (the Holm family);
+  `judge_kappa`; condition effects (`regression_fits`, `regression_coefficients`,
+  `regression_observed_rates`). Each RQ table carries a `variant` column: `main`, and the
+  sensitivity checks above (`gold_excluded`; for RQ1 also `robustness_bc`).
+- **Figures.** `fig_agreement`, `fig_rq1_kappa`, `fig_rq2_rates`, `fig_rq3`, as listed in the
+  CHANGELOG entry; each shows n, and the human-agreement rule's "exploratory" mark is repeated in
+  the RQ1 panel of the same view.
+- **Run rules.** `run_all` refuses to run on uncommitted or untracked inputs or code, on
+  unfinished labels, on missing monitor outputs, or on unfrozen judge prompts; there is no option
+  to skip these checks. `run_info.json` records the commit, input hashes, seed, number of
+  resamples, prompt hashes and software versions, with no timestamp, so a rerun on the same
+  commit gives identical files.

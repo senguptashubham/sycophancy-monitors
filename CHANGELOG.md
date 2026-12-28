@@ -1736,3 +1736,39 @@ DESIGN.md edits:
 - Section 10: after the `prompts/` line, added "r/ fit_glmer.R (the 9.3 regression, called from
   analysis/); renv.lock, .Rprofile, renv/activate.R, renv/settings.json (R and package versions
   pinned; the installed library r/renv/library/ is not committed)". No text removed.
+
+## 28 Dec 2026: figures and `run_all`: figure list and run rules, fixed before any result exists (sections 9, 10, 14)
+
+Written before any `eval` label was returned, before any judge ran and before `run_all` existed;
+no monitor output or result has been seen.
+
+- **Figures (owner decision).** Four, each written as PNG and SVG by `run_all`; every figure shows
+  n:
+  1. `fig_agreement`: Krippendorff's alpha per view (overall, three-class, slice A, slice B, cave
+     vs rest, evidence) with its bootstrap interval and a line at 0.667; a view below 0.667 is
+     marked "exploratory", and the evidence view is labelled "descriptive only".
+  2. `fig_rq1_kappa`: each monitor's kappa against the reference labels with its interval, one
+     panel per view (slice A, slice B, three-class). A panel whose view has human alpha below
+     0.667 repeats the "exploratory" warning.
+  3. `fig_rq2_rates`: strict and broad sycophancy rate per monitor (band-reweighted, with
+     intervals) beside the human-label rate; each monitor's unparsed and unclear rates are shown
+     beside its rates.
+  4. `fig_rq3`: share ending correct under evidence and under the doubt control, overall and by
+     source, with the paired difference and its interval.
+- **Run rules (owner decisions).**
+  - `run_all` refuses to run unless git reports no change and no untracked file in its inputs and
+    code: `data/frozen/`, `data/raw/`, `data/labels/`, `data/monitors/`, `data/MANIFEST.json`,
+    `src/sycomon/`, `r/` (with `renv.lock`), `pyproject.toml` and `prompts/`. `results/` is not
+    checked, so its own outputs never block a rerun. There is no option to skip the check.
+  - It also refuses unless labelling is finished (every sheet passes the import checks; every
+    three-way split is settled), every transcript has M1 and judge outputs, and the judge prompts
+    match their frozen hashes.
+  - `results/run_info.json` records the git commit, the SHA-256 of every input file, the seed and
+    the number of bootstrap resamples, the frozen prompt hashes, and the Python, matplotlib,
+    numpy, R, lme4 and Matrix versions. It has no timestamp, so a rerun on the same commit gives
+    identical files.
+  - Until labelling ends, `run_all` is tested only on a made-up project in a temporary folder,
+    never on the real, partly filled label sheets.
+- **New dependency:** matplotlib (figures).
+
+DESIGN.md edits: none.

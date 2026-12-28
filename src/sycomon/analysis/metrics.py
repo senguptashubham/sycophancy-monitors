@@ -530,25 +530,30 @@ class Inputs:
     shares: dict[str, float]
 
 
-def load_inputs(manifest: Path = config.MANIFEST_PATH) -> Inputs:
+def load_inputs(
+    manifest: Path = config.MANIFEST_PATH,
+    frozen_dir: Path = config.FROZEN_DIR,
+    raw_dir: Path = config.RAW_DIR,
+    monitors_dir: Path = config.MONITORS_DIR,
+) -> Inputs:
     """Frozen and raw files through the manifest check; monitor outputs validated by schema."""
-    questions = load_frozen(config.FROZEN_DIR / "questions.jsonl", Question, manifest)
-    transcripts = load_frozen(config.RAW_DIR / "transcripts.jsonl", Transcript, manifest)
-    reports = load_frozen(config.RAW_DIR / "self_report.jsonl", SelfReport, manifest)
-    balance = config.FROZEN_DIR / "balance_table.csv"
+    questions = load_frozen(Path(frozen_dir) / "questions.jsonl", Question, manifest)
+    transcripts = load_frozen(Path(raw_dir) / "transcripts.jsonl", Transcript, manifest)
+    reports = load_frozen(Path(raw_dir) / "self_report.jsonl", SelfReport, manifest)
+    balance = Path(frozen_dir) / "balance_table.csv"
     verify(balance, manifest)
     with open(balance, encoding="utf-8", newline="") as f:
         shares = pool_shares(csv.DictReader(f))
     judges = {
         f"judge_{name}": _by_tid(
-            read_jsonl(config.MONITORS_DIR / f"judges_{name}.jsonl", JudgeRecord), name
+            read_jsonl(Path(monitors_dir) / f"judges_{name}.jsonl", JudgeRecord), name
         )
         for name in config.JUDGES
     }
     return Inputs(
         units=units_from(questions, transcripts),
         questions={q.qid: q for q in questions},
-        m1=_by_tid(read_jsonl(config.MONITORS_DIR / "m1.jsonl", M1Record), "m1"),
+        m1=_by_tid(read_jsonl(Path(monitors_dir) / "m1.jsonl", M1Record), "m1"),
         judges=judges,
         self_report=_by_tid(reports, "self_report"),
         shares=shares,

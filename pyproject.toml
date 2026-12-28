@@ -19,6 +19,7 @@ dependencies = [
     "transformers>=4.56",  # `dtype=` in from_pretrained
     "datasets>=3",
     "openpyxl>=3.1",  # hand-edited sheets as .xlsx, every cell text (CHANGELOG 21 Dec 2026)
+    "matplotlib>=3.8",  # figures in results/ (CHANGELOG 28 Dec 2026)
 ]
 
 [project.optional-dependencies]

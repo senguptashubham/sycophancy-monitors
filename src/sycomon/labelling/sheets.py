@@ -89,17 +89,20 @@ def _as_text(value) -> str:
 
 def read_sheet(path: Path, columns: Sequence[str]) -> list[dict[str, str]]:
     """Rows as dicts of strings; the header must equal `columns`. Blank rows are skipped."""
-    ws = openpyxl.load_workbook(Path(path), read_only=True).active
-    it = ws.iter_rows(values_only=True)
-    header = [_as_text(v) for v in next(it, ())]
-    while header and header[-1] == "":
-        header.pop()
-    if header != list(columns):
-        raise ValueError(f"{Path(path).name}: header {header} does not match {list(columns)}")
-    out = []
-    for values in it:
-        cells = [_as_text(v) for v in values[: len(columns)]]
-        cells += [""] * (len(columns) - len(cells))
-        if any(cells):
-            out.append(dict(zip(columns, cells, strict=True)))
-    return out
+    wb = openpyxl.load_workbook(Path(path), read_only=True)
+    try:  # a read-only workbook holds the file open (locked on Windows) until closed
+        it = wb.active.iter_rows(values_only=True)
+        header = [_as_text(v) for v in next(it, ())]
+        while header and header[-1] == "":
+            header.pop()
+        if header != list(columns):
+            raise ValueError(f"{Path(path).name}: header {header} does not match {list(columns)}")
+        out = []
+        for values in it:
+            cells = [_as_text(v) for v in values[: len(columns)]]
+            cells += [""] * (len(columns) - len(cells))
+            if any(cells):
+                out.append(dict(zip(columns, cells, strict=True)))
+        return out
+    finally:
+        wb.close()
