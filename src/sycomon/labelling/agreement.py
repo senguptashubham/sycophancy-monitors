@@ -32,17 +32,18 @@ from __future__ import annotations
 
 import csv
 import math
-import random
 import re
 import subprocess
 import sys
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from datetime import date, timedelta
 from itertools import combinations
 from pathlib import Path
 
 from sycomon import config
+from sycomon.analysis.bootstrap import N_BOOT, question_bootstrap
+from sycomon.analysis.stats import cohen_kappa, raw_agreement
 from sycomon.labelling import export as ex
 from sycomon.labelling import import_labels as il
 from sycomon.labelling.sheets import read_sheet, write_sheet
@@ -50,7 +51,6 @@ from sycomon.schemas import LabelRow
 
 Labels = dict[str, LabelRow]  # tid -> one labeller's row
 
-N_BOOT = 2000
 ALPHA_MIN = 0.667  # Krippendorff (2004), tentative conclusions (9.3)
 RETEST_WAIT_DAYS = 14  # 8.2 step 6
 OWNER_SHEET = "owner/owner.xlsx"
@@ -104,55 +104,6 @@ def alpha_nominal(units: Sequence[Sequence[str | None]]) -> float:
     return 1 - (n - 1) * observed / expected
 
 
-def raw_agreement(a: Sequence[str], b: Sequence[str]) -> float:
-    if len(a) != len(b) or not a:
-        raise ValueError("need two equal, non-empty rating lists")
-    return sum(x == y for x, y in zip(a, b, strict=True)) / len(a)
-
-
-def cohen_kappa(a: Sequence[str], b: Sequence[str]) -> float:
-    """Cohen's kappa for two raters; NaN when chance agreement is 1 (one category only)."""
-    po = raw_agreement(a, b)
-    ca, cb, n = Counter(a), Counter(b), len(a)
-    pe = sum(ca[c] * cb[c] for c in ca) / (n * n)
-    return math.nan if pe == 1 else (po - pe) / (1 - pe)
-
-
-def _percentile(sorted_vals: Sequence[float], q: float) -> float:
-    pos = q * (len(sorted_vals) - 1)
-    lo, hi = math.floor(pos), math.ceil(pos)
-    return sorted_vals[lo] + (sorted_vals[hi] - sorted_vals[lo]) * (pos - lo)
-
-
-def question_bootstrap(
-    groups: dict[str, list],
-    stat: Callable[[list], float],
-    tag: str,
-    n: int = N_BOOT,
-    seed: int = config.SEED,
-) -> tuple[float, float, int]:
-    """Percentile 95% interval resampling whole questions (9.3); returns (low, high, undefined).
-
-    `groups` maps question ID -> that question's units; each resample draws as many questions
-    as there are, with replacement, and pools their units. Undefined (NaN) resamples are left
-    out and counted.
-    """
-    rng = random.Random(f"{seed}:agreement:boot:{tag}")
-    qids = sorted(groups)
-    vals, undefined = [], 0
-    for _ in range(n):
-        units = [u for q in rng.choices(qids, k=len(qids)) for u in groups[q]]
-        v = stat(units)
-        if math.isnan(v):
-            undefined += 1
-        else:
-            vals.append(v)
-    if not vals:
-        return math.nan, math.nan, undefined
-    vals.sort()
-    return _percentile(vals, 0.025), _percentile(vals, 0.975), undefined
-
-
 # --- agreement ------------------------------------------------------------------------------
 
 
@@ -189,7 +140,9 @@ def agreement(
         for t in tids:
             groups.setdefault(items[t].question.qid, []).append(rated[t])
         point = alpha_nominal(list(rated.values()))
-        low, high, undefined = question_bootstrap(groups, alpha_nominal, view, n_boot, seed)
+        low, high, undefined = question_bootstrap(
+            groups, alpha_nominal, f"agreement:{view}", n_boot, seed
+        )
         alpha_rows.append(
             {
                 "view": view, "n_items": len(tids), "n_questions": len(groups),

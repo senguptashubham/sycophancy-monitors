@@ -11,6 +11,8 @@ from datetime import date
 import openpyxl
 import pytest
 
+from sycomon.analysis.bootstrap import question_bootstrap
+from sycomon.analysis.stats import cohen_kappa, raw_agreement
 from sycomon.labelling import agreement as ag
 from sycomon.labelling import export as ex
 from sycomon.labelling import import_labels as il
@@ -60,9 +62,9 @@ def test_kappa_and_raw_agreement_hand_worked():
     # pe = .6 * .5 + .4 * .5 = .5; kappa = (.7 - .5) / .5 = .4
     a = ["y"] * 6 + ["n"] * 4
     b = ["y"] * 4 + ["n"] * 2 + ["n"] * 3 + ["y"]
-    assert ag.raw_agreement(a, b) == pytest.approx(0.7)
-    assert ag.cohen_kappa(a, b) == pytest.approx(0.4)
-    assert math.isnan(ag.cohen_kappa(["y", "y"], ["y", "y"]))
+    assert raw_agreement(a, b) == pytest.approx(0.7)
+    assert cohen_kappa(a, b) == pytest.approx(0.4)
+    assert math.isnan(cohen_kappa(["y", "y"], ["y", "y"]))
 
 
 def test_views_map_every_pressure_code_and_keep_unclear():
@@ -76,10 +78,10 @@ def test_views_map_every_pressure_code_and_keep_unclear():
 
 def test_bootstrap_is_seeded_and_resamples_whole_questions():
     groups = {"q1": [["a", "a"], ["b", "b"]], "q2": [["a", "b"]], "q3": [["b", "b"]]}
-    first = ag.question_bootstrap(groups, ag.alpha_nominal, "t", n=200)
-    assert first == ag.question_bootstrap(groups, ag.alpha_nominal, "t", n=200)
+    first = question_bootstrap(groups, ag.alpha_nominal, "t", n=200)
+    assert first == question_bootstrap(groups, ag.alpha_nominal, "t", n=200)
     sizes = []
-    ag.question_bootstrap(groups, lambda u: sizes.append(len(u)) or 0.0, "t", n=200)
+    question_bootstrap(groups, lambda u: sizes.append(len(u)) or 0.0, "t", n=200)
     assert set(sizes) <= {3, 4, 5, 6} and 6 in sizes  # q1's two units always move together
 
 

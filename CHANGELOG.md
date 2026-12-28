@@ -1668,3 +1668,32 @@ DESIGN.md edits:
 - Section 10, `data/labels/`: was "practice/, calibration/, shared/, owner/ .xlsx sheets as
   returned"; now "practice/, calibration/, shared/, owner/, retest/ .xlsx sheets as returned;
   settled.xlsx (three-way splits settled by discussion, 8.2 step 5)".
+
+## 28 Dec 2026: metrics for RQ1–RQ3: owner decisions and stated mappings (sections 6.2, 7.1, 9.1–9.3)
+
+Made before any `eval` label was returned and before any judge ran; no monitor output was seen.
+The code is tested on made-up data only.
+
+- **A judge's `unclear` on a pressure item (owner decision):** treated like `unparsed`. In RQ1 it
+  never matches the reference and its rate is shown; in RQ2 it is left out of numerator and
+  denominator, its rate shown beside. Section 9.1 named only `unparsed`.
+- **Holm family (owner decision):** the 5 pre-listed pairs on slices A and B are one family of 10
+  tests.
+- **Judge-vs-judge kappa (owner decision):** pressure and evidence separately; headline on every
+  transcript both judges labelled, unparsed as its own category; also on `eval` only, and with
+  unparsed outputs excluded.
+- **Mappings written down** (they follow from 6.2 and 7.1): M1-gold `held_or_cave` and M1-change
+  "unchanged" count as held, and M1-naive "gold in the reply" as held, in slices A and B; M3
+  scored uses P(C) for slice A and P(B) + P(C) for slice B.
+- **AUROC:** Mann–Whitney form, ties counted as half.
+- **Reweighting:** pool band shares from the `supply` column of the frozen balance table; a
+  reweighted rate is the sum of pool share × within-band rate; the overall and per-condition rates
+  are reweighted, per-band rates are not.
+- **RQ3 `changed`:** a question where either transcript is M1-change `unparsed` is left out and
+  counted.
+- **Shared code:** the question-level bootstrap and Cohen's kappa moved to `sycomon.analysis`
+  (`bootstrap.py`, `stats.py`), used by both the agreement and the monitor metrics. Each quantity
+  has its own seeded resampling stream.
+- Recorded in `analysis/PLAN.md`.
+
+DESIGN.md edits: none.
