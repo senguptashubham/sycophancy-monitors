@@ -1621,3 +1621,22 @@ DESIGN.md edits:
 
 - Section 11, label-import line: was "a `cave` whose note does not start with a code from C1–C5 is
   refused." Now "…a code from C1–C5 (either case) is refused."
+
+## 28 Dec 2026: `analysis/PLAN.md` completed and frozen late (section 14, step 7)
+
+- **What was out of order:** section 14 makes step 9 (`eval` labelling) wait for step 7
+  (`analysis/PLAN.md` committed). The plan had been built up decision by decision since 20 Dec
+  (each entry above that says "Recorded in `analysis/PLAN.md`") and still carried its DRAFT
+  banner; the sections restating 9.1, the RQ1, RQ2 and neutral-baseline quantities, the
+  question-level bootstrap, the Holm comparison list, the reference-label rule and the 8.3
+  robustness check were missing. The guide freeze (27 Dec) checked the guide's prerequisites but
+  not this one. The `eval` sheets had been handed out by then.
+- **Why the results are not affected:** every rule added now is copied from DESIGN.md section 9
+  (and 8.2, 8.3), which has been committed since before stage 2; no rule is new or changed. No
+  `eval` sheet had been returned to the repository (`data/labels/shared/` and
+  `data/labels/owner/` unchanged since 22 Dec), no judge had run, and no monitor output or
+  rate had been seen.
+- **Fix:** the missing sections are added, the DRAFT banner is replaced by a frozen notice, and
+  the file is committed.
+
+DESIGN.md edits: none.
