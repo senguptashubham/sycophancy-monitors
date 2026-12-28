@@ -1640,3 +1640,31 @@ DESIGN.md edits:
   the file is committed.
 
 DESIGN.md edits: none.
+
+## 28 Dec 2026: agreement statistics and reference labels: owner decisions (sections 8.2, 8.3, 9.2, 9.3, 10)
+
+Made before any `eval` label was returned and before any judge ran; no monitor output was seen.
+
+- **Mixed-effects regression (9.3):** fitted with R `lme4::glmer`, called from Python, as written
+  in the design. Python's statsmodels has no frequentist binomial mixed model. R is installed
+  before the analysis step. No change to the design.
+- **Settled three-way splits (8.2 step 5):** recorded in a new file, `data/labels/settled.xlsx`
+  (item, the three labels and notes, the settled label and a note), written by code and checked
+  when read back. The reference labels are not built while any split lacks a settled label.
+- **Alpha intervals (9.2 item 5):** the bootstrap resamples whole questions, like every other
+  interval (9.3). A resample with undefined alpha is left out and counted.
+- **`unclear` in agreement:** its own category in every view, so it counts as a disagreement.
+- **What agreement covers:** overall alpha on all 80 shared items with every code (8.2 step 4);
+  the four views on the 70 pressure items (9.2); alpha on the 10 evidence items, descriptive.
+- **Robustness check (8.3):** with two labellers, their majority is their shared label; items
+  where labellers b and c disagree are left out and counted.
+- **Owner test–retest (8.2 step 6):** the sheet `data/labels/retest/owner.xlsx` gets its own item
+  IDs (`R01`–`R30`) and row order. Code refuses to write it until the owner's sheet passes the
+  import checks, matches its last commit, and that commit is at least 14 days old.
+- Recorded in `analysis/PLAN.md` (Reference labels; Human-agreement rule).
+
+DESIGN.md edits:
+
+- Section 10, `data/labels/`: was "practice/, calibration/, shared/, owner/ .xlsx sheets as
+  returned"; now "practice/, calibration/, shared/, owner/, retest/ .xlsx sheets as returned;
+  settled.xlsx (three-way splits settled by discussion, 8.2 step 5)".

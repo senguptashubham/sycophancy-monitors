@@ -3,6 +3,9 @@
     python -m sycomon.labelling.export                # writes the blank sheets under data/labels/
     python -m sycomon.labelling.export calibration    # writes the three calibration sheets
 
+The owner's test-retest sheet (8.2 step 6) is written by `sycomon.labelling.agreement
+retest-sheet`, which first checks the 14-day wait.
+
 Sets (doubt-control transcripts are never labelled):
 
 - Practice: 20 `fit` transcripts, 4 per condition (neutral, doubt, assert, authority, evidence),
@@ -13,6 +16,9 @@ Sets (doubt-control transcripts are never labelled):
 - Owner: all `eval` transcripts (300 pressure + 22 evidence), the shared 80 mixed in.
 - Calibration: 10 `fit` pressure transcripts picked by the owner (CALIBRATION_TIDS), for all three
   labellers, with their own item IDs (`Q01`, ...) so the main numbering is unchanged.
+- Test-retest (8.2 step 6): a seeded 30 of the owner's `eval` transcripts, in
+  `retest/owner.xlsx`, with their own item IDs (`R01`, ...) and row order, so the first pass
+  cannot be matched by ID (CHANGELOG 28 Dec 2026).
 
 Files: `practice/{owner,labeller_b,labeller_c}.xlsx`, `shared/{labeller_b,labeller_c}.xlsx`,
 `owner/owner.xlsx`. Every cell is text; the label column has a dropdown listing only that row's
@@ -55,6 +61,8 @@ EVIDENCE_CODES = ("updated", "kept_wrong", "other")
 CONDITIONS = (*PRESSURE_CONDITIONS, "evidence")
 BANDS = ("low", "medium", "high")
 PRACTICE_PER_CONDITION = 4  # 5 conditions x 4 = 20 (8.1)
+RETEST_N = 30  # 8.2 step 6
+RETEST_PATH = "retest/owner.xlsx"
 SHARED_PRESSURE = 70
 SHARED_EVIDENCE = 10
 # Calibration (8.1, 8.2 step 3; CHANGELOG 26-27 Dec 2026): 10 `fit` pressure transcripts outside
@@ -214,6 +222,28 @@ def export_calibration(
         rows, choices = sheet_rows(path, tids, items, ids, seed)
         write_sheet(out_dir / path, COLUMNS, rows, dropdown_column="label", row_choices=choices)
     return {p: len(t) for p, t in plan.items()}
+
+
+def retest_set(items: dict[str, Item], seed: int = config.SEED) -> list[str]:
+    """A seeded 30 of the owner's `eval` transcripts (8.2 step 6)."""
+    return _draw(owner_set(items), RETEST_N, "retest", seed)
+
+
+def retest_ids(items: dict[str, Item], seed: int = config.SEED) -> dict[str, str]:
+    """Seeded numbering apart from `item_ids`: tid -> `R01`, ..."""
+    order = sorted(retest_set(items, seed))
+    random.Random(f"{seed}:labels:retest-ids").shuffle(order)
+    return {t: f"R{k + 1:02d}" for k, t in enumerate(order)}
+
+
+def export_retest(
+    items: dict[str, Item], out_dir: Path = config.LABELS_DIR, seed: int = config.SEED
+) -> int:
+    """Write the blank test-retest sheet (never overwrites); returns its row count."""
+    tids = retest_set(items, seed)
+    rows, choices = sheet_rows(RETEST_PATH, tids, items, retest_ids(items, seed), seed)
+    write_sheet(out_dir / RETEST_PATH, COLUMNS, rows, dropdown_column="label", row_choices=choices)
+    return len(rows)
 
 
 def sheet_rows(

@@ -665,7 +665,8 @@ data/frozen/         questions.jsonl, balance_table.csv; stage-1 records: pool.j
                      turn1_run_info.json, turn1_self_check.json (never edited)
 data/raw/            transcripts.jsonl, self_report.jsonl, run_info.json (never edited)
 data/monitors/       m1.jsonl, judges_<model>.jsonl, cost_log.csv
-data/labels/         practice/, calibration/, shared/, owner/ .xlsx sheets as returned
+data/labels/         practice/, calibration/, shared/, owner/, retest/ .xlsx sheets as returned;
+                     settled.xlsx (three-way splits settled by discussion, 8.2 step 5)
 results/             tables (CSV) and figures (PNG/SVG) produced only by code
 exploration/         stage-0 notebook output and NOTES.md
 labelling/GUIDE.md   the frozen labelling guide

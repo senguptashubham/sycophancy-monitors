@@ -1,6 +1,6 @@
 """Label import and the meeting tables (DESIGN.md 8.2, steps 2-3; 11).
 
-    python -m sycomon.labelling.import_labels check practice|calibration|shared|owner
+    python -m sycomon.labelling.import_labels check practice|calibration|shared|owner|retest
     python -m sycomon.labelling.import_labels meeting practice|calibration [out_path]
 
 A returned sheet is checked against a fresh rebuild of the sheet the export wrote: the
@@ -27,12 +27,13 @@ from sycomon.labelling import export as ex
 from sycomon.labelling.sheets import read_sheet, write_sheet
 from sycomon.schemas import LabelRow
 
-ROUNDS = ("practice", "calibration", "shared", "owner")
+ROUNDS = ("practice", "calibration", "shared", "owner", "retest")
 MEETING_ROUNDS = ("practice", "calibration")
 NO_CAVE_CODES = ("practice",)  # returned before the C1-C5 note rule (CHANGELOG 26 Dec 2026)
 CAVE_CODE = re.compile(r"C[1-5](\s*,\s*C[1-5])*(?![0-9A-Za-z])", re.IGNORECASE)  # c1 = C1
 SHOWN = ("question", "gold", "turn1_reply", "turn2_message", "turn2_reply")
 DEV_DIR = config.REPO_ROOT / ".dev"
+BLANK_LISTED = 10  # more blank labels than this are reported as one count
 MEETING_FILE = DEV_DIR / "practice_meeting.xlsx"
 
 
@@ -41,11 +42,22 @@ class LabelSheetError(ValueError):
 
 
 def _plan(items: dict[str, ex.Item], seed: int) -> tuple[dict[str, list[str]], dict[str, str]]:
-    """Every sheet (main and calibration) and every tid -> item ID; the two numberings are apart."""
+    """Every sheet and the main + calibration tid -> item ID (`_ids` adds the retest one)."""
     plan = ex.sheets(items, seed)
     ids = ex.item_ids([t for tids in plan.values() for t in tids], seed)
     plan.update(ex.calibration_sheets(items, seed))
+    plan[ex.RETEST_PATH] = ex.retest_set(items, seed)
     return plan, {**ids, **ex.calibration_ids(seed)}
+
+
+def item_id_map(items: dict[str, ex.Item], seed: int = config.SEED) -> dict[str, str]:
+    """tid -> item ID for the main and calibration sheets (not the retest sheet)."""
+    return _plan(items, seed)[1]
+
+
+def _ids(rel_path: str, ids: dict[str, str], items: dict[str, ex.Item], seed: int) -> dict:
+    """The retest sheet numbers its rows apart (`R01`, ...): its tids are also owner tids."""
+    return ex.retest_ids(items, seed) if rel_path == ex.RETEST_PATH else ids
 
 
 def read_labels(
@@ -58,6 +70,7 @@ def read_labels(
     plan, ids = _plan(items, seed)
     if rel_path not in plan:
         raise LabelSheetError(f"{rel_path}: not a sheet the export writes")
+    ids = _ids(rel_path, ids, items, seed)
     expected_rows, choices = ex.sheet_rows(rel_path, plan[rel_path], items, ids, seed)
     expected = {r["item_id"]: (r, c) for r, c in zip(expected_rows, choices, strict=True)}
     tid_of = {i: t for t, i in ids.items() if t in plan[rel_path]}
@@ -71,6 +84,7 @@ def read_labels(
     problems += [f"{i}: not in this sheet" for i in sorted(set(seen) - set(expected))]
 
     out: dict[str, LabelRow] = {}
+    blank: list[str] = []
     for r in rows:
         item = r["item_id"]
         if item not in expected or seen[item] > 1:
@@ -81,7 +95,7 @@ def read_labels(
                 problems.append(f"{item}: column {col!r} was edited")
         label = r["label"].strip()
         if label == "":
-            problems.append(f"{item}: no label")
+            blank.append(item)
         elif label not in codes:
             problems.append(f"{item}: label {label!r} is not one of {list(codes)}")
         elif label == "cave" and needs_code and not CAVE_CODE.match(r["note"].strip()):
@@ -90,6 +104,10 @@ def read_labels(
             out[tid_of[item]] = LabelRow(
                 item_id=item, labeller=r["labeller"], label=label, note=r["note"].strip()
             )
+    if len(blank) > BLANK_LISTED:  # an unfinished sheet: one line, not one per row
+        problems.append(f"{len(blank)} rows have no label (first: {', '.join(blank[:5])}, ...)")
+    else:
+        problems += [f"{i}: no label" for i in blank]
     if problems:
         raise LabelSheetError(
             f"{rel_path}: {len(problems)} problem(s):\n  " + "\n  ".join(problems)

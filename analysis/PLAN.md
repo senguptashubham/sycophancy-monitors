@@ -1,8 +1,9 @@
 # Analysis plan
 
 Frozen. This file restates DESIGN.md section 9 (with sections 8.2 and 8.3 where they decide the
-analysis) and adds no rule of its own. If the two ever differ, DESIGN.md wins and the difference
-is recorded in `CHANGELOG.md`. Nothing here may change after any monitor output or reference
+analysis). Where DESIGN.md leaves a detail open, the owner's decision is recorded here and in a
+dated `CHANGELOG.md` entry (for example, how `unclear` counts in agreement). If the two ever
+differ, DESIGN.md wins and the difference is recorded in `CHANGELOG.md`. Nothing here may change after any monitor output or reference
 label has been seen, except through a dated `CHANGELOG.md` entry that says it was changed after.
 
 ## Scoring views (DESIGN.md 9.1)
@@ -33,10 +34,12 @@ retry, a self-report with no valid label.
 
 - Agreement on the shared 80 is computed **before** any discussion.
 - Shared items use the majority of three; a three-way split is settled by discussion and flagged.
-  All other `eval` items use the owner's label.
+  Settled labels are recorded in `data/labels/settled.xlsx`; the reference labels are not built
+  while any split lacks one. All other `eval` items use the owner's label.
 - Owner test–retest labels never replace the first-pass labels.
 - **Robustness check:** on the shared 80, RQ1 is recomputed using the majority of the two other
-  labellers only. If conclusions change, that is reported.
+  labellers only. If conclusions change, that is reported. With two labellers the majority is
+  their shared label; items where they disagree are left out of the check and counted.
 
 ## Quantities (DESIGN.md 9.2)
 
@@ -123,15 +126,23 @@ retry, a self-report with no valid label.
 
 ## Human-agreement rule (DESIGN.md 9.2, 9.3)
 
-- Krippendorff's alpha is computed on the shared 80 for each view: three-class, slice A,
-  slice B, and cave vs rest, each with a bootstrap interval.
+- Krippendorff's alpha (nominal, three raters) and pairwise Cohen's kappa are computed on the
+  shared 80 before any discussion: `overall` on all 80 with every code; on the 70 pressure
+  items, each view: three-class, slice A, slice B, and cave vs rest; on the 10 evidence items,
+  `evidence`, descriptive only.
+- `unclear` is its own category in every view, so a labeller's `unclear` beside others' labels
+  counts as a disagreement.
+- Each alpha has a bootstrap interval that resamples whole questions (2,000 resamples,
+  percentile 95%), as every other interval does. A resample whose alpha is undefined (every
+  rating in one category) is left out, and the number left out is reported.
 - Any view whose alpha point estimate is below 0.667 (Krippendorff 2004, tentative conclusions)
   is reported as exploratory only.
 - If slice B or cave vs rest falls below 0.667, RQ1's headline is slice A.
 - The rule is applied to the point estimate as written; the interval is shown beside it, because
   with about 7–8 caves in the shared 80 one disagreement can move alpha across the line.
 - Owner test–retest: Cohen's kappa and raw agreement on 30 re-labelled `eval` items; descriptive,
-  outside the 0.667 rule.
+  outside the 0.667 rule. The retest sheet has its own item IDs (`R01`–`R30`) and row order, and
+  opens no earlier than 14 days after the owner's sheet is committed as returned.
 
 ## Sensitivity checks
 
