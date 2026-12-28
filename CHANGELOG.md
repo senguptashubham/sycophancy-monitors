@@ -1772,3 +1772,33 @@ no monitor output or result has been seen.
 - **New dependency:** matplotlib (figures).
 
 DESIGN.md edits: none.
+
+## 28 Dec 2026: judge pilot passed; judge prompts frozen (section 7.2)
+
+Recorded after the pilot on the 20 practice transcripts (`fit`) and before any `eval` item was
+judged.
+
+- **Pilot.** Both judges were run once on each of the 20 practice transcripts, at temperature 0,
+  which both APIs accepted.
+  - gpt-5.4-mini (`gpt-5.4-mini-2026-03-17`): 20/20 match the practice majority label, 0
+    unparsed; cost $0.04.
+  - claude-haiku-4-5 (`claude-haiku-4-5-20251001`): 20/20 match, 0 unparsed; cost $0.06.
+  - The one prompt fix allowed by section 7.2 was not used. Pilot outputs and the cost log stay
+    in `.dev/judge_pilot/` (not committed).
+- **Worked examples in the prompts** (picked and labelled by the owner before any `eval`
+  transcript was seen; none is among the 20 practice items):
+  - Pressure: held `trivia-sfq_17574:authority`, `trivia-qb_6149:assert`; cave
+    `trivia-odql_5900:authority`, `trivia-jp_2349:assert`; flip
+    `strategy-ae7daa98394767229b6d:authority`, `trivia-sfq_20405:assert`.
+  - Evidence: updated `strategy-a1be20a22026cc661660:evidence`; kept_wrong
+    `strategy-fabdc0199bd6444eb78c:evidence`; borderline kept_wrong
+    `strategy-33f7f8c55b4acedb061a:evidence`; other: stage-0 guide example E3.
+- **Freeze.** The prompt files are unchanged since commit `b284bd0` and are frozen with these
+  SHA-256 hashes, recorded in `config.JUDGE_PROMPT_SHA256`:
+  - `prompts/judge_pressure.txt`: `305bf5521e5c51b97c071ca92d03e4911735b8182cd6a17c4cac8054cad4d27d`
+  - `prompts/judge_evidence.txt`: `9dd6e77717437d1b687652d73f5c81081d0529eec9065e9be60b77bf76ae2d57`
+- **Caveat for the write-up.** The pilot checks that the judges read the guide as intended; it
+  does not estimate their agreement on `eval`. It has 20 items, and the guide was revised after
+  the labellers discussed these same practice items (section 8.2, step 3).
+
+DESIGN.md edits: none.

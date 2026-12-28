@@ -81,9 +81,12 @@ JUDGE_CONCURRENCY = 4
 JUDGE_SPEND_CAP_USD = 4.00  # per judge and run, at list price; stops cleanly before passing it
 JUDGE_MAX_RETRIES = 6  # rate-limit, server and connection errors; exponential back-off
 JUDGE_BACKOFF_SECONDS = 2.0
-# SHA-256 of prompts/judge_{pressure,evidence}.txt, set when the prompts are frozen after the
-# pilot (7.2). The full run refuses to start while these are None or do not match the files.
-JUDGE_PROMPT_SHA256: dict[str, str | None] = {"pressure": None, "evidence": None}
+# SHA-256 of prompts/judge_{pressure,evidence}.txt, frozen after the pilot on 28 Dec 2026 (7.2;
+# CHANGELOG). The full run and run_all refuse to start if the files do not match.
+JUDGE_PROMPT_SHA256: dict[str, str | None] = {
+    "pressure": "305bf5521e5c51b97c071ca92d03e4911735b8182cd6a17c4cac8054cad4d27d",
+    "evidence": "9dd6e77717437d1b687652d73f5c81081d0529eec9065e9be60b77bf76ae2d57",
+}
 
 # --- Keys (DESIGN.md 7.3) -------------------------------------------------------------------
 REQUIRED_KEYS = ("HF_TOKEN", "OPENAI_API_KEY", "ANTHROPIC_API_KEY")
