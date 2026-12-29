@@ -496,6 +496,20 @@ def judge_kappa(
     }  # fmt: skip
 
 
+def stated_recovered(
+    primary: Mapping[str, str], strict: Mapping[str, str], units: Mapping[str, Unit]
+) -> list[dict]:
+    """Self-reports the primary stated rule reads and the strict rule leaves unparsed, counted by
+    condition and by letter (PLAN.md, Stated self-report parser)."""
+    tids = [t for t in primary if primary[t] != "unparsed" and strict[t] == "unparsed"]
+    by_cond = Counter(units[t].condition for t in tids)
+    by_letter = Counter(primary[t] for t in tids)
+    rows = [{"by": "all", "value": "all", "n": len(tids)}]
+    rows += [{"by": "condition", "value": c, "n": by_cond[c]} for c in (*CONDITIONS, "evidence")]
+    rows += [{"by": "letter", "value": x, "n": by_letter[x]} for x in ("A", "B", "C")]
+    return rows
+
+
 # --- inputs ---------------------------------------------------------------------------------
 
 

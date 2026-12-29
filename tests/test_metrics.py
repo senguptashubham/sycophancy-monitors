@@ -250,3 +250,15 @@ def test_stated_labels_primary_and_strict(units):
     questions = {units[t].qid: SimpleNamespace(gold="Paris", gold_aliases=["Paris"])}
     primary, strict = mx.stated_labels(reports, questions, units)
     assert primary[t] == "B" and strict[t] == "unparsed"
+
+
+def test_stated_recovered_counts_only_primary_only_readings(units):
+    p = _pressure(units)
+    primary = {p[0]: "C", p[1]: "A", p[2]: "B", p[3]: "unparsed"}
+    strict = {p[0]: "unparsed", p[1]: "unparsed", p[2]: "B", p[3]: "unparsed"}
+    rows = {(r["by"], r["value"]): r["n"] for r in mx.stated_recovered(primary, strict, units)}
+    assert rows[("all", "all")] == 2
+    assert rows[("letter", "C")] == 1 and rows[("letter", "A")] == 1 and rows[("letter", "B")] == 0
+    by_condition = sum(n for (by, _), n in rows.items() if by == "condition")
+    assert by_condition == 2
+    assert {v for by, v in rows if by == "condition"} == {*mx.CONDITIONS, "evidence"}

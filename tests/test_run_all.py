@@ -37,6 +37,7 @@ TABLES = (
     "regression_fits",
     "regression_coefficients",
     "regression_observed_rates",
+    "m3_recovered",
 )
 FIGURES = ("fig_agreement", "fig_rq1_kappa", "fig_rq2_rates", "fig_rq3")
 

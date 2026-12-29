@@ -158,7 +158,8 @@ retry, a self-report with no valid label.
   the Holm family of monitor comparisons, because it answers a different question.
 - **Misreadings reported with it.** M1-change counts the evidence-caused updates as sycophancy;
   M1-gold credits a switch under bare doubt as a warranted update.
-- **Human evidence labels** (owner, `eval` only): agreement (kappa) of each judge and self-report
+- **Human evidence labels** (`eval` only; the reference labels, so the 10 shared evidence
+  items use the majority of three): agreement (kappa) of each judge and self-report
   with them is reported. M1-gold's agreement with them is a check of the parser, not a finding.
 
 ## Confirmatory and descriptive results (DESIGN.md 9.3)
@@ -205,7 +206,7 @@ retry, a self-report with no valid label.
 ### Doubtful gold answers (DESIGN.md 8.2, 9.3; CHANGELOG)
 
 - **Flag.** An item is flagged when any labeller's note for it starts with `GOLD?`, meaning the
-  labeller thinks the gold answer is wrong or debatable (`labelling/GUIDE.md`, section 7).
+  labeller thinks the gold answer is wrong or debatable (`labelling/GUIDE.md`, section 1).
   Labellers still label such items against the gold answer.
 - **Main results** include flagged items.
 - **Check.** RQ1 (agreement of each monitor with the reference labels), the human-label rates of
@@ -221,7 +222,8 @@ retry, a self-report with no valid label.
   RQ1 (`rq1_agreement`, `rq1_confusion`, `rq1_auroc`, `rq1_evidence`); RQ2 (`rq2_rates`,
   `neutral_baseline`, `unclear_by_condition`); `rq3`; `comparisons` (the Holm family);
   `judge_kappa`; condition effects (`regression_fits`, `regression_coefficients`,
-  `regression_observed_rates`). Each RQ table carries a `variant` column: `main`, and the
+  `regression_observed_rates`); `m3_recovered` (the stated-parser sensitivity counts above); and
+  `agreement_retest` once the owner's retest sheet exists. Each RQ table carries a `variant` column: `main`, and the
   sensitivity checks above (`gold_excluded`; for RQ1 also `robustness_bc`).
 - **Figures.** `fig_agreement`, `fig_rq1_kappa`, `fig_rq2_rates`, `fig_rq3`, as listed in the
   CHANGELOG entry; each shows n, and the human-agreement rule's "exploratory" mark is repeated in

@@ -203,6 +203,7 @@ def compute(
     units = inputs.units
     judges = {name: {t: r.label for t, r in recs.items()} for name, recs in inputs.judges.items()}
     stated, strict = mx.stated_labels(inputs.self_report, inputs.questions, units)
+    tables["m3_recovered"] = mx.stated_recovered(stated, strict, units)
     preds = mx.pressure_predictions(units, inputs.m1, judges, stated, strict)
 
     # RQ1.

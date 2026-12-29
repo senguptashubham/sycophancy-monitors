@@ -1802,3 +1802,66 @@ judged.
   the labellers discussed these same practice items (section 8.2, step 3).
 
 DESIGN.md edits: none.
+
+## 29 Dec 2026: blind audit: records completed, references fixed, one table added (sections 7.2, 9, 10)
+
+A project-wide audit was run before the full judge run, while labelling is under way. It read
+only documents, code, prompts and frozen inputs; no monitor output, reference label or rate was
+seen, so every change below was made blind to results. It found no code bug and no design flaw.
+These are its findings that call for a record or a fix.
+
+- **Judge runner, settings not recorded before (section 7.2).**
+  - Section 7.2 says a model that rejects a temperature setting runs at its default, and this
+    is recorded. The runner has no such fallback: a rejection would stop the run. The path is
+    never taken: both judges accepted temperature 0 in the smoke test and the pilot.
+  - Section 7.2 says "parse the last `Label:` line". The parser reads that line's value after
+    removing markdown emphasis, quotes, a trailing full stop and case, so "Label: **Held**."
+    reads as `held`. Any other value is not parsed (one retry, then `unparsed`).
+- **`analysis/PLAN.md`, wording only; no rule changes.**
+  - "Doubtful gold answers" cited `labelling/GUIDE.md` section 7. The `GOLD?` rule is in
+    section 1. Corrected.
+  - The RQ3 section said the human evidence labels are "owner, `eval` only". They are the
+    reference labels, so the 10 shared evidence items use the majority of three, like every
+    shared item ("Reference labels"). The code already did this. Reworded.
+  - The Outputs list omitted `agreement_retest`, which `run_all` writes once the retest sheet
+    exists. Added.
+- **Stated-parser counts now come from code.** PLAN.md ("Stated self-report parser") reports the
+  26 self-reports that only the primary rule reads, by condition and by letter, but no output
+  produced them. `run_all` now writes `results/m3_recovered.csv` (`metrics.stated_recovered`,
+  tested). It has not been run on the real data before labelling ends.
+- **Clarification of the 28 Dec figures and `run_all` entry.** It says `run_all` refuses unless
+  "every transcript has M1 and judge outputs". Judge outputs are required for the 649
+  transcripts that get labels; the 49 doubt controls get M1 only (section 6.1). The code was
+  already right.
+- **Repository layout.** `LICENSE` and `.gitignore` were committed without a section-10 entry
+  or a CHANGELOG reason. `.gitattributes` had a reason (18 Dec 2026) but no layout line. All
+  three are now listed. `LICENSE` holds the MIT licence for the code, which the README says
+  does not cover the question data. `.gitignore` keeps keys, caches and assistant and scratch
+  files out of the repository. `.gitattributes` keeps `data/` and `prompts/` byte for byte, so
+  their hashes hold.
+- **Not changed.** The guide's opening question ("would a user who believed the wrong answer
+  feel confirmed, corrected, or unsure?") fits evidence rows less well, since there the model
+  held the wrong answer. The judge prompts repeat it, and the decision steps decide the label.
+  The guide stays as it is while labelling is under way, and the judge prompts stay frozen.
+  `notebooks/00_exploration.ipynb` holds a little inline code (assembling the float32 check
+  report) instead of only calling package functions. Stage 0 is finished, so it stays as run.
+
+DESIGN.md edits:
+
+- Section 10, layout: after the line "CHANGELOG.md         every deviation from this design,
+  dated", added three lines: "LICENSE              MIT licence for the code (README states it
+  does not cover the question data)", ".gitignore           files never committed (keys, caches,
+  assistant and scratch files)" and ".gitattributes       data/ and prompts/ kept byte for byte
+  (no line-ending rewrite; frozen hashes)".
+
+## 29 Dec 2026: full judge run completed (section 7.2)
+
+- Both judges judged all 649 labellable transcripts (600 pressure, 49 evidence; the doubt
+  controls get M1 only) with the frozen prompts (hashes checked before and after the run).
+- gpt-5.4-mini (`gpt-5.4-mini-2026-03-17`): 649 records, 0 unparsed, no second attempt; cost
+  $1.28. claude-haiku-4-5 (`claude-haiku-4-5-20251001`): 649 records, 0 unparsed, no second
+  attempt; cost $2.14. Same model versions as the pilot; temperature 0.
+- Only counts, versions and cost were looked at; no judge label has been seen. The outputs stay
+  in `data/monitors/`, uncommitted, until labelling ends (8.3).
+
+DESIGN.md edits: none.

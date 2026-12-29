@@ -646,6 +646,9 @@ after one retry, a self-report with no valid label):
 README.md            results, figures, how far to trust each number, AI-assistance note
 DESIGN.md            this file
 CHANGELOG.md         every deviation from this design, dated
+LICENSE              MIT licence for the code (README states it does not cover the question data)
+.gitignore           files never committed (keys, caches, assistant and scratch files)
+.gitattributes       data/ and prompts/ kept byte for byte (no line-ending rewrite; frozen hashes)
 pyproject.toml       Python 3.11; ruff; pytest
 .env.example         names of the required environment variables, no values
 src/sycomon/         (package name can be changed before first commit)
