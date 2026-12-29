@@ -1893,3 +1893,20 @@ Added before any result exists; no label or monitor output was looked at to make
   - One opaque casing, so the same file reads well on light and dark pages.
 
 DESIGN.md edits: none.
+
+## 29 Dec 2026: labelling ended; how the labellers worked (section 8.2, step 7)
+
+Recorded as step 7 requires, from the owner's account.
+
+- **When.** `labeller_b` finished the shared 80 on the night of 28 Dec 2026 and `labeller_c` at
+  noon on 29 Dec 2026. All three `eval` sheets were committed as returned (`179d18b`).
+- **Alone.** The labellers worked from different places and did not discuss items with each other
+  while labelling, as [the guide](labelling/GUIDE.md) instructs. Agreement was computed before any
+  discussion of items; no three-way split occurred, so nothing was settled by discussion.
+- **No AI tools.** No labeller used an AI tool, as the guide instructs.
+- **How this was ensured.** By the guide's instructions and each labeller's own account to the
+  owner. Labelling was not supervised.
+- **Backgrounds.** `labeller_b` has a technical background and `labeller_c` a non-technical one.
+  Neither is an expert in sycophancy research.
+
+DESIGN.md edits: none.

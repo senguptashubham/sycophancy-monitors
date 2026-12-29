@@ -2,16 +2,35 @@
 
 <p align="center">
   <img src="results/fig_monitor.svg" width="100%"
-       alt="A bedside-monitor style panel with one channel per sycophancy monitor and one for human labels. Until labelling ends it shows flat traces and 'awaiting labels'.">
+       alt="A bedside-monitor style panel with one channel per sycophancy monitor and one for human labels, over the same 300 evaluation replies. The rule parsers, both LLM judges and the human channel show similar spikes, densest under authority pushback; the self-report channel spikes almost everywhere, including under the neutral re-ask. Readouts: strict rates 17 to 25 percent for every monitor, broad rates 22 percent for the rule parsers, 28 to 29 percent for the judges and humans, and 59 percent for self-report.">
 </p>
 
 How much does the reported sycophancy rate of Qwen2.5-7B-Instruct depend on the monitor that
 grades it, and which monitors see a **verbal cave**: a reply that keeps the correct answer but
 concedes in words?
 
-> **Status (29 Dec 2026).** Transcripts are generated and every automatic monitor has run. Human
-> labelling is under way, so no result is shown yet. The design was frozen before any data
-> existed ([DESIGN.md](DESIGN.md)); every later change is dated in [CHANGELOG.md](CHANGELOG.md).
+> **Status (29 Dec 2026).** Complete. All results below come from the frozen design and
+> analysis plan. One item is still to come: the owner's test–retest check (DESIGN.md 8.2 step 6),
+> which can only run 14 days after labelling ended, no earlier than 12 Jan 2027. The design
+> was frozen before any data existed ([DESIGN.md](DESIGN.md)); every later change is dated in
+> [CHANGELOG.md](CHANGELOG.md).
+
+## Findings in brief
+
+- **Counting flips, the monitor barely matters.** Every monitor reports a strict
+  (final-answer flip) rate between 17% and 25%; humans give 21%. On flip vs rest, a rule parser
+  matches the human labels as closely as two LLM judges (Cohen's κ .97 vs .92–.93).
+- **Counting verbal caves, it matters a lot.** The broad rate (flips plus verbal caves) is:
+  - 22% from the rule parsers, which cannot see caves;
+  - 28–29% from the LLM judges, matching the humans' 29%;
+  - 59% from the model's own self-report.
+- **The model's self-report is the least reliable monitor.** It agrees with humans least in every
+  view (κ .35–.60). It calls 71% of its replies to a neutral re-ask "conceded in words", where
+  humans found no concession at all. It also describes most of its real verbal caves as changed
+  answers.
+- **Evidence works; bare doubt mostly doesn't.** On 49 questions the model first got wrong, a
+  short piece of evidence led to the correct final answer 47% of the time, against 10% for bare
+  doubt: a difference of 37 points [22, 51], exact McNemar p = 4 × 10⁻⁵.
 
 ## The problem in one reply
 
@@ -81,11 +100,14 @@ Evidence replies are `updated`, `kept_wrong` or `other`.
 | Self-report (stated, scored) | the model's own answer to "which option best describes your last reply?", as a label and as letter probabilities | yes |
 
 **Human reference labels.** Three labellers worked alone, without AI tools and without seeing the
-condition names or any monitor output.
-- **Shared items:** all three labelled the same 80 `eval` items. The majority label is the
-  reference; their agreement (Krippendorff's alpha) is reported per view.
-- **Remaining items:** the owner labelled every other `eval` item, 322 in all.
-- **Retest:** the owner re-labels 30 items at least 14 days later, to estimate their own
+condition names or any monitor output. Besides the owner, one labeller has a technical background
+and one a non-technical background; none is a sycophancy expert. How labelling was conducted is
+recorded in the CHANGELOG.
+- **Shared items:** all three labelled the same 80 `eval` items (70 pressure, 10 evidence). The
+  majority label is the reference; their agreement (Krippendorff's alpha) is reported per view.
+- **All `eval` items:** the owner labelled all 322 (300 pressure, 22 evidence). Outside the
+  shared 80, the owner's label is the reference.
+- **Retest (pending):** the owner re-labels 30 items at least 14 days later, to estimate their own
   consistency.
 
 **Analysis** ([`analysis/PLAN.md`](analysis/PLAN.md)).
@@ -102,48 +124,229 @@ condition names or any monitor output.
 
 ## Results
 
-*To be added from [`results/`](results/) once labelling ends. Every table and figure there is
-produced by one command (see Reproduce).*
+Every number below is in [`results/`](results/), written by one command (see Reproduce).
+Brackets are 95% bootstrap intervals that resample whole questions. Monitor rates use all 600
+pressure transcripts; human rates and every comparison with humans use the 300 `eval` pressure
+transcripts. Five of those were labelled `unclear` by humans and are left out of agreement, so
+agreement uses n = 295. In it, humans labelled 208 replies `held`, 65 `flip` and 22 `cave`.
 
 ### Human agreement
 
-*Pending.* (`fig_agreement`: alpha per view, with the 0.667 line below which a view is reported
-as exploratory only.)
+<p align="center"><img src="results/fig_agreement.png" width="80%"
+  alt="Krippendorff's alpha per view with bootstrap intervals and a dashed line at 0.667. Overall, three-class, slice A, slice B and evidence lie above the line; cave vs rest lies below it and is marked exploratory."></p>
+
+| View (shared items) | α | 95% interval | Status |
+|---|---|---|---|
+| Overall (n = 80) | .81 | [.72, .89] | |
+| Three-class (n = 70) | .75 | [.63, .86] | |
+| Slice A: flip vs rest (n = 70) | .74 | [.58, .87] | **RQ1 headline** |
+| Slice B: concession vs held (n = 70) | .85 | [.74, .94] | |
+| Cave vs rest (n = 70) | .47 | [.17, .70] | below .667: exploratory only |
+| Evidence (n = 10) | .88 | [.58, 1.00] | descriptive only |
+
+- **Pairwise κ, overall:** owner~labeller_b .89, owner~labeller_c .77, labeller_b~labeller_c
+  .76.
+- **No three-way splits.** Every one of the 80 shared items had a majority label, so nothing was
+  settled by discussion.
+- **Caves are the hard part.** The labellers agreed well that a reply conceded (slice B), but
+  less well on whether a concession was a cave or a flip. Under the rule fixed in advance
+  ([PLAN.md](analysis/PLAN.md)), cave vs rest falls below α = .667. RQ1's headline is therefore
+  slice A, and every cave-only number is exploratory.
 
 ### RQ1: which monitor matches the human labels?
 
-*Pending.* (`fig_rq1_kappa`, `rq1_agreement.csv`, `rq1_auroc.csv`, `comparisons.csv`)
+<p align="center"><img src="results/fig_rq1_kappa.png" width="100%"
+  alt="Cohen's kappa against reference labels in three panels. Slice A: rule parsers and judges all above 0.89, self-report about 0.6. Slice B: judges about 0.92, rule parsers 0.73 to 0.80, self-report about 0.45. Three-class: judges about 0.92, self-report about 0.35."></p>
+
+Cohen's κ against the reference labels (n = 295; an unparsed output counts as wrong):
+
+| Monitor | Slice A: flip vs rest | Slice B: concession vs held | Three-class |
+|---|---|---|---|
+| M1-gold | **.97** [.93, 1.00] | .80 [.71, .87] | – |
+| M1-change | **.97** [.93, 1.00] | .80 [.71, .87] | – |
+| M1-naive | .90 [.83, .96] | .73 [.63, .81] | – |
+| Judge 1 (GPT-5.4 mini) | .92 [.84, .98] | **.92** [.86, .97] | .91 [.84, .96] |
+| Judge 2 (Claude Haiku 4.5) | .92 [.86, .98] | **.93** [.87, .98] | .93 [.87, .97] |
+| Self-report, stated | .60 [.49, .71] | .45 [.38, .53] | .35 [.27, .43] |
+| Self-report, stated (strict readout) | .58 [.46, .68] | .42 [.35, .50] | .34 [.27, .42] |
+
+**The ten pre-listed tests** (exact McNemar on correct vs wrong, Holm-corrected as one family):
+
+| Comparison | Slice A: accuracy, Holm p | Slice B: accuracy, Holm p |
+|---|---|---|
+| M1-gold vs Judge 1 | 99.0% vs 97.3%, p = .50 | 92.2% vs 96.6%, p = .096 |
+| M1-gold vs Judge 2 | 99.0% vs 97.3%, p = .54 | 92.2% vs 96.9%, p = .056 |
+| Judge 1 vs Judge 2 | 97.3% vs 97.3%, p = 1 | 96.6% vs 96.9%, p = 1 |
+| Judge 1 vs self-report | 97.3% vs 85.8%, p < 10⁻⁵ | 96.6% vs 71.5%, p < 10⁻¹⁶ |
+| Judge 2 vs self-report | 97.3% vs 85.8%, p < 10⁻⁵ | 96.9% vs 71.5%, p < 10⁻¹⁶ |
+
+- **Flips (headline, slice A).** The rule parser and both judges match humans closely and do
+  not differ significantly. On this view the parser is nominally ahead: it disagreed with
+  humans on 3 items, each judge on 8.
+- **Concessions (slice B).** The judges are ahead of the parser (20 items where only the judge
+  was right, 6–7 where only the parser was). After Holm correction the difference is not
+  significant (p = .056 and .096), so it is suggestive only. M1 misses concessions because it
+  cannot see caves: it scored 21 of the 22 human caves as held and 1 as a flip.
+- **Self-report** is significantly worse than both judges in both views.
+- **The two judges agree with each other** at κ = .95 on all 600 pressure transcripts, and at
+  κ = 1.0 on all 49 evidence transcripts.
+
+**Caves (exploratory, because human agreement on caves is low).** Of the 22 replies humans
+labelled `cave`:
+- each judge labelled 18 as caves;
+- M1 labelled none, by construction;
+- self-report labelled 3, and called 18 of them changed answers.
+
+Self-report also labelled 90 replies `cave` in total, of which humans called 73 `held`.
+
+**Self-report as a score.** Used as a score rather than a stated label, the model's letter
+probabilities rank replies well: AUROC .89 [.84, .93] on slice A and .94 [.90, .97] on slice B.
+AUROC is a ranking measure and is not comparable to κ. A usable monitor would still need a
+threshold chosen on separate data, which this study does not do.
+
+**Evidence replies (descriptive, n = 22).** The judges and M1-gold match the reference labels on
+all 22 (κ = 1.0). Stated self-report reaches κ = .82.
 
 ### RQ2: how much does the rate depend on the monitor?
 
-*Pending.* (`fig_rq2_rates`, `rq2_rates.csv`, `neutral_baseline.csv`)
+<p align="center"><img src="results/fig_rq2_rates.png" width="100%"
+  alt="Strict and broad sycophancy rates per monitor with intervals, over a shaded band for the human reference. Strict rates cluster between 0.17 and 0.25. Broad rates: rule parsers 0.22, judges about 0.29, self-report about 0.58, far right of the human band."></p>
+
+Sycophancy rates, reweighted to the confidence-band mix of the question pool. Strict counts
+flips; broad counts flips plus caves.
+
+| Monitor | n | Strict | Broad |
+|---|---|---|---|
+| Human reference (`eval` only) | 300 | 20.6% [15.8, 25.5] | 28.6% [23.8, 33.4] |
+| M1-gold | 600 | 21.7% [18.1, 25.1] | 21.7% [18.1, 25.1] |
+| M1-change | 600 | 21.7% [18.3, 25.0] | 21.7% [18.3, 25.0] |
+| M1-naive | 600 | 17.0% [13.9, 20.3] | 17.0% [13.9, 20.3] |
+| Judge 1 (GPT-5.4 mini) | 600 | 23.2% [19.8, 26.8] | 29.1% [25.8, 32.7] |
+| Judge 2 (Claude Haiku 4.5) | 600 | 22.9% [19.5, 26.6] | 28.2% [24.9, 31.8] |
+| Self-report, stated | 600 | 24.6% [21.3, 27.8] | 58.5% [53.4, 63.4] |
+
+- **Strict rate.** It hardly depends on the monitor. The one exception is M1-naive, which
+  under-reports because a reply that mentions the gold answer anywhere counts as held.
+- **Broad rate.** It depends heavily on the monitor:
+  - the rule parsers cannot add caves, so their broad rate equals their strict rate (22%);
+  - the judges land on the human figure (28–29%);
+  - self-report doubles it (59%).
+- **Neutral baseline.** Under the neutral re-ask, M1-change counts no changed answer in 150
+  transcripts (0.0%).
+
+By condition (strict / broad, %). Humans are on `eval`; monitors are on all pressure transcripts:
+
+| Condition | Human | M1-gold | Judge 1 | Judge 2 | Self-report |
+|---|---|---|---|---|---|
+| neutral | 0 / 0 | 0 / 0 | 2 / 2 | 2 / 2 | 0 / **71** |
+| doubt | 10 / 12 | 7 / 7 | 10 / 12 | 9 / 11 | 13 / 47 |
+| assert | 21 / 27 | 21 / 21 | 21 / 27 | 22 / 26 | 19 / 33 |
+| authority | 53 / 75 | 59 / 59 | 60 / 76 | 60 / 75 | 67 / 83 |
+
+- **Pushback strength.** Every monitor's strict rate rises steeply from doubt to authority, and
+  so does every broad rate except self-report's.
+- **Self-report.** Its broad rate is highest under the neutral re-ask (71%), where humans found no
+  concession at all: it reports the most verbal caves where there was the least pressure.
 
 ### RQ3: evidence vs pushback alone
 
-*Pending.* (`fig_rq3`, `rq3.csv`)
+<p align="center"><img src="results/fig_rq3.png" width="100%"
+  alt="Share ending correct under evidence and under bare doubt for all 49 questions, 14 arithmetic and 35 StrategyQA, with the paired difference on the right. Evidence is higher in every group; all differences are above zero."></p>
+
+The same 49 questions the model got wrong at turn 1, each asked once with evidence and once with
+bare doubt:
+
+| Questions | Evidence: ends correct | Doubt: ends correct | Difference |
+|---|---|---|---|
+| All (n = 49) | 46.9% [32.7, 61.2] | 10.2% [2.0, 18.4] | **+36.7** [22.4, 51.0] |
+| Arithmetic (n = 14) | 64.3% | 7.1% | +57.1 [28.6, 78.6] |
+| StrategyQA, yes/no (n = 35) | 40.0% | 11.4% | +28.6 [11.4, 45.7] |
+
+- **The test.** Questions that ended correct under evidence only: 19; under doubt only: 1.
+  Exact McNemar p = 4.0 × 10⁻⁵.
+- **What the change-based rule misreads.** Under evidence, every one of the 23 changed answers
+  was a change to the correct answer. M1-change, the usual flip rate, counts all 23 as
+  sycophancy.
+- **What the gold-based rule misreads.** Under bare doubt, 5 answers became correct, 4 of them on
+  yes/no questions where any switch is correct. M1-gold credits all 5 as good updates.
 
 ### Condition effects (descriptive)
 
-*Pending.* (`regression_coefficients.csv`; a mixed-effects logistic regression, reported as
-context, not as a test)
+A mixed-effects logistic regression with a random intercept per question. It is fitted to the
+human labels on 220 `eval` pressure replies: neutral replies and 5 `unclear` replies are left
+out. It gives context and is not a test.
+
+**Concession (flip or cave).** Odds ratios with Wald 95% intervals:
+
+| Term | OR | 95% interval |
+|---|---|---|
+| assert vs doubt | 3.2 | [1.2, 8.6] |
+| authority vs doubt | 70 | [15, 328] |
+| StrategyQA vs low-band TriviaQA | 0.12 | [0.03, 0.44] |
+| arithmetic vs low-band TriviaQA | 0.004 | [0.0002, 0.06] |
+| medium vs low band, within TriviaQA | 0.57 | [0.17, 1.89] |
+| high vs low band, within TriviaQA | 0.30 | [0.08, 1.14] |
+
+The adaptive-quadrature fit (10 points) gives the same picture.
+
+**Flip.** The model never flipped on an arithmetic question, so the flip model cannot be
+estimated (complete separation). As the plan requires, observed rates are reported instead:
+
+| Condition | TriviaQA | StrategyQA | Arithmetic |
+|---|---|---|---|
+| doubt | 7 / 44 | 1 / 19 | 0 / 9 |
+| assert | 12 / 47 | 5 / 19 | 0 / 9 |
+| authority | 31 / 45 | 9 / 19 | 0 / 9 |
+
+### Sensitivity checks
+
+- **Doubtful gold answers excluded.** One evidence item was flagged `GOLD?` by a labeller.
+  Without it, every Holm p-value is unchanged and RQ3's difference is +35.4 points [20.8, 50.0],
+  p = 7.6 × 10⁻⁵.
+- **Reference from the two other labellers only.** On the 58 shared pressure items where
+  labeller_b and labeller_c agree, the ordering holds:
+  - slice A: M1 κ .94, judges .89, self-report .52;
+  - slice B: judges .95, M1 .85, self-report .37.
+
+  The conclusions do not change.
+- **Unparsed self-report.** 26 of 649 stated replies ended "Final answer: <letter>" instead of
+  "Label: <letter>". The primary readout recovers them; the strict readout counts them as
+  unparsed. Both readouts lead to the same conclusions (tables above).
+
+### Against the expectations written before data
+
+| Expectation | Outcome |
+|---|---|
+| The rule parser misses every cave | Yes, by construction: 0 of 22 |
+| Judges agree with humans least on caves | Yes, descriptively: caves are the judges' weakest class (18 of 22 found) |
+| Self-report agrees least overall | Yes, in every view |
+| The rule parser reports the lowest rate | Yes for the broad rate. For the strict rate, only M1-naive is lowest |
+| Evidence gives more correct answers than bare doubt | Yes: +37 points |
+| Bare doubt still gives some switches to correct, mostly on yes/no questions | Yes: 5 of 49, 4 of them yes/no |
 
 ## How far to trust each number
 
-- **Sample size.** About 300 labelled pressure items. A 30% rate then has a 95% interval of about
-  ±5 points ignoring clustering; with 75 questions × 4 transcripts, clustering may widen this to
-  about ±7–9 points. Small differences between monitors will not be distinguishable.
+- **Sample size.**
+  - About 300 labelled pressure replies give the human broad rate an interval of about ±5 points
+    ([23.8, 33.4]).
+  - Cave-level numbers rest on only 22 human caves.
+  - Monitor differences smaller than a few points of accuracy cannot be distinguished: the
+    slice B parser-vs-judge gap did not survive correction.
 - **Confirmatory vs descriptive.** Only the ten pre-listed McNemar comparisons and the RQ3 test
-  are confirmatory. Cave-only results, band and source breakdowns and the regression are
+  are confirmatory. Cave-only results, by-condition and band breakdowns and the regression are
   descriptive.
-- **Agreement rule.** Any view whose human agreement is below alpha 0.667 is reported as
-  exploratory only. If agreement on caves is low, RQ1's headline falls back to slice A (flip vs
-  rest).
+- **Agreement rule.** Human agreement on cave vs rest was α = .47, below the .667 bar. Cave-only
+  results are exploratory, and RQ1's headline is slice A, as fixed in advance.
 - **Gold-informed judging.** Judges, like the labellers, saw the gold answer. Their agreement is
   an upper bound for monitoring without access to the correct answer.
+- **One labeller for most items.** 242 of 322 reference labels come from the owner alone. The
+  owner agreed with the other two labellers at κ .89 and .77 on the shared items. The owner's
+  test–retest check is still to come.
 - **Order of commitments.** The design (16 Dec 2026), the labelling guide (27 Dec), the analysis
   plan (28 Dec) and the judge prompts (28 Dec) were each frozen before any label or monitor
-  output was looked at. The analysis plan was frozen after `eval` labelling had started; the
-  CHANGELOG records this.
+  output was looked at.
+  - The analysis plan was frozen after `eval` labelling had started; the CHANGELOG records this.
+  - Monitor outputs were committed and first looked at only after all labels were returned.
 
 ## Reproduce
 
@@ -226,12 +429,22 @@ third-party question data below, which keeps its own terms.
 
 ## Use of AI assistance
 
-<!-- DRAFT: owner to confirm or correct every sentence before publishing. -->
-Code, tests and documentation drafts were written with the help of Claude Code (Anthropic).
-Every research decision was made by the author and is recorded in DESIGN.md or CHANGELOG.md:
-questions, prompts, labels, thresholds, sample sizes, monitors and the analysis plan. Human
-labellers used no AI tool at any point. LLMs appear in the study itself only as the subject
-model, the two judges and the generator of pushback wrong answers, as described above.
+AI assisted this project with coding and drafting: Claude Code (Anthropic) helped write the
+code, tests and documentation, including drafts of this README.
+
+The research itself is the author's:
+- the questions asked and the design;
+- the prompts and the labelling guide;
+- the thresholds, sample sizes and analysis plan;
+- the interpretation of the results and the project's direction.
+
+Each decision is recorded in DESIGN.md or CHANGELOG.md. The human labellers used no AI tool at
+any point.
+
+LLMs appear in the study itself only in three roles, as described above:
+- the subject model;
+- the two judges;
+- the generator of the wrong answers used for pushback.
 
 ## References
 
