@@ -1,0 +1,7 @@
+arm,scope,unparsed,n_items,kappa,raw_agreement
+pressure,all_judged,own_category,600,0.9516602833451085,0.9783333333333334
+pressure,eval,own_category,300,0.9644919988637438,0.9833333333333333
+pressure,all_judged,excluded,600,0.9516602833451085,0.9783333333333334
+evidence,all_judged,own_category,49,1.0,1.0
+evidence,eval,own_category,22,1.0,1.0
+evidence,all_judged,excluded,49,1.0,1.0

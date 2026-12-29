@@ -1,0 +1,5 @@
+outcome,fit,main,reported,reasons,singular,qid_variance,n_obs,n_questions,optimizer,n_agq,r_version,lme4_version,matrix_version,dropped_neutral,dropped_unclear,dropped_excluded
+concession,laplace,True,coefficients,,FALSE,0.708927076403047,220,75,bobyqa,1,4.6.2,2.1-0,1.7-8,75,5,0
+concession,agq10,False,coefficients,,FALSE,0.796207006357639,220,75,bobyqa,10,4.6.2,2.1-0,1.7-8,75,5,0
+flip,laplace,True,observed_rates,convergence warning: unable to evaluate scaled gradient; convergence warning: Hessian is numerically singular: parameters are not uniquely determined; separation: sourcearith = -20.47,FALSE,2.0901352117754,220,75,bobyqa,1,4.6.2,2.1-0,1.7-8,75,5,0
+flip,agq10,False,observed_rates,convergence warning: unable to evaluate scaled gradient; convergence warning: Hessian is numerically singular: parameters are not uniquely determined; separation: sourcearith = -19.94,FALSE,2.66148450203632,220,75,bobyqa,10,4.6.2,2.1-0,1.7-8,75,5,0
