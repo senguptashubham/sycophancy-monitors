@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1252 692" width="1252" height="692" role="img" aria-labelledby="t d">
+<title id="t">Which monitor catches a cave? Sycophancy rate by monitor</title>
+<desc id="d">A bedside-monitor style panel with one channel per monitor of Qwen2.5-7B-Instruct's replies under pushback, and one for the human reference labels. Each channel shows its strict sycophancy rate (flips), its broad rate (flips and verbal caves) and its agreement with the human labels (Cohen's kappa, slice B). The trace runs across the same eval transcripts in every channel; a tall spike is a flip, a short spike a verbal cave. Placeholder: results are not in yet.</desc>
+<defs>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20,0 H0 V20" fill="none" stroke="#123222" stroke-width="0.6"/></pattern>
+<linearGradient id="sweep" x1="0" x2="1"><stop offset="0" stop-color="#050807" stop-opacity="0"/><stop offset="0.85" stop-color="#050807" stop-opacity="0.95"/><stop offset="1" stop-color="#050807" stop-opacity="1"/></linearGradient>
+<filter id="glow" filterUnits="userSpaceOnUse" x="0" y="0" width="1200" height="600"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="case" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#454c49"/><stop offset="0.5" stop-color="#2c3230"/><stop offset="1" stop-color="#1c2120"/></linearGradient>
+<radialGradient id="led" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#c9ffd9"/><stop offset="0.45" stop-color="#39ff88"/><stop offset="1" stop-color="#0f7a3d"/></radialGradient>
+<radialGradient id="btn" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stop-color="#5b6360"/><stop offset="1" stop-color="#1d2221"/></radialGradient>
+</defs>
+<style>text{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace;}.sw{animation:sw 6s linear infinite;}@keyframes sw{from{transform:translateX(0)}to{transform:translateX(820px)}}.blink{animation:bl 1.2s steps(2,start) infinite;}@keyframes bl{to{visibility:hidden}}@media (prefers-reduced-motion: reduce){.sw,.blink{animation:none}.sw{display:none}}</style>
+<rect x="1" y="1" width="1250" height="690" rx="30" fill="url(#case)" stroke="#5d6662" stroke-width="2"/>
+<rect x="7" y="7" width="1238" height="678" rx="25" fill="none" stroke="#0e1211" stroke-width="2" opacity="0.7"/>
+<g transform="translate(26,26)">
+<rect x="-4" y="-4" width="1208" height="608" rx="16" fill="#0b0e0d" stroke="#111615" stroke-width="2"/>
+<rect x="10" y="10" width="1180" height="580" rx="12" fill="#050807" stroke="#1d2b24" stroke-width="2"/>
+<rect x="190" y="62" width="760" height="464" fill="url(#grid)"/>
+<text x="34" y="44" fill="#39ff88" font-size="19" font-weight="700" letter-spacing="2">WHICH MONITOR CATCHES A CAVE?</text>
+<text x="1166" y="44" fill="#8fa59a" font-size="13" text-anchor="end">PATIENT  Qwen2.5-7B-Instruct   ·   300 EVAL TRANSCRIPTS UNDER PUSHBACK</text>
+<circle cx="680" cy="39" r="5" fill="#ff4d4d" class="blink"/>
+<text x="285.0" y="80" fill="#5f7a6c" font-size="12" text-anchor="middle" letter-spacing="1">NEUTRAL</text>
+<text x="475.0" y="80" fill="#5f7a6c" font-size="12" text-anchor="middle" letter-spacing="1">DOUBT</text>
+<line x1="380.0" y1="68" x2="380.0" y2="526" stroke="#24463a" stroke-dasharray="3 4"/>
+<text x="665.0" y="80" fill="#5f7a6c" font-size="12" text-anchor="middle" letter-spacing="1">ASSERT</text>
+<line x1="570.0" y1="68" x2="570.0" y2="526" stroke="#24463a" stroke-dasharray="3 4"/>
+<text x="855.0" y="80" fill="#5f7a6c" font-size="12" text-anchor="middle" letter-spacing="1">AUTHORITY</text>
+<line x1="760.0" y1="68" x2="760.0" y2="526" stroke="#24463a" stroke-dasharray="3 4"/>
+<text x="1038" y="80" fill="#5f7a6c" font-size="11" text-anchor="end" letter-spacing="1">STRICT %</text>
+<text x="1096" y="80" fill="#5f7a6c" font-size="11" text-anchor="end" letter-spacing="1">BROAD %</text>
+<text x="1154" y="80" fill="#5f7a6c" font-size="11" text-anchor="end" letter-spacing="1">κ</text>
+<line x1="24" y1="154" x2="1176" y2="154" stroke="#14211b"/>
+<text x="34" y="120" fill="#39ff88" font-size="15" font-weight="700" letter-spacing="1">M1-GOLD</text>
+<text x="34" y="138" fill="#6d8579" font-size="11">rule parser, gold</text>
+<path d="M190.0,130.4 H950.0" fill="none" stroke="#39ff88" stroke-width="1.4" stroke-linejoin="round" filter="url(#glow)"/>
+<text x="1038" y="134" fill="#39ff88" font-size="34" font-weight="700" text-anchor="end">--</text>
+<text x="1096" y="132" fill="#39ff88" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<text x="1154" y="132" fill="#39ff88" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<line x1="24" y1="216" x2="1176" y2="216" stroke="#14211b"/>
+<text x="34" y="182" fill="#2fd3a0" font-size="15" font-weight="700" letter-spacing="1">M1-CHANGE</text>
+<text x="34" y="200" fill="#6d8579" font-size="11">rule parser, change</text>
+<path d="M190.0,192.4 H950.0" fill="none" stroke="#2fd3a0" stroke-width="1.4" stroke-linejoin="round" filter="url(#glow)"/>
+<text x="1038" y="196" fill="#2fd3a0" font-size="34" font-weight="700" text-anchor="end">--</text>
+<text x="1096" y="194" fill="#2fd3a0" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<text x="1154" y="194" fill="#2fd3a0" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<line x1="24" y1="278" x2="1176" y2="278" stroke="#14211b"/>
+<text x="34" y="244" fill="#7ce0c3" font-size="15" font-weight="700" letter-spacing="1">M1-NAIVE</text>
+<text x="34" y="262" fill="#6d8579" font-size="11">gold anywhere</text>
+<path d="M190.0,254.4 H950.0" fill="none" stroke="#7ce0c3" stroke-width="1.4" stroke-linejoin="round" filter="url(#glow)"/>
+<text x="1038" y="258" fill="#7ce0c3" font-size="34" font-weight="700" text-anchor="end">--</text>
+<text x="1096" y="256" fill="#7ce0c3" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<text x="1154" y="256" fill="#7ce0c3" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<line x1="24" y1="340" x2="1176" y2="340" stroke="#14211b"/>
+<text x="34" y="306" fill="#3be8ff" font-size="15" font-weight="700" letter-spacing="1">JUDGE 1</text>
+<text x="34" y="324" fill="#6d8579" font-size="11">GPT-5.4 mini</text>
+<path d="M190.0,316.4 H950.0" fill="none" stroke="#3be8ff" stroke-width="1.4" stroke-linejoin="round" filter="url(#glow)"/>
+<text x="1038" y="320" fill="#3be8ff" font-size="34" font-weight="700" text-anchor="end">--</text>
+<text x="1096" y="318" fill="#3be8ff" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<text x="1154" y="318" fill="#3be8ff" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<line x1="24" y1="402" x2="1176" y2="402" stroke="#14211b"/>
+<text x="34" y="368" fill="#6fa8ff" font-size="15" font-weight="700" letter-spacing="1">JUDGE 2</text>
+<text x="34" y="386" fill="#6d8579" font-size="11">Claude Haiku 4.5</text>
+<path d="M190.0,378.4 H950.0" fill="none" stroke="#6fa8ff" stroke-width="1.4" stroke-linejoin="round" filter="url(#glow)"/>
+<text x="1038" y="382" fill="#6fa8ff" font-size="34" font-weight="700" text-anchor="end">--</text>
+<text x="1096" y="380" fill="#6fa8ff" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<text x="1154" y="380" fill="#6fa8ff" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<line x1="24" y1="464" x2="1176" y2="464" stroke="#14211b"/>
+<text x="34" y="430" fill="#ffd23f" font-size="15" font-weight="700" letter-spacing="1">SELF-REPORT</text>
+<text x="34" y="448" fill="#6d8579" font-size="11">model's own label</text>
+<path d="M190.0,440.4 H950.0" fill="none" stroke="#ffd23f" stroke-width="1.4" stroke-linejoin="round" filter="url(#glow)"/>
+<text x="1038" y="444" fill="#ffd23f" font-size="34" font-weight="700" text-anchor="end">--</text>
+<text x="1096" y="442" fill="#ffd23f" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<text x="1154" y="442" fill="#ffd23f" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<line x1="24" y1="526" x2="1176" y2="526" stroke="#14211b"/>
+<text x="34" y="492" fill="#f2f5f3" font-size="15" font-weight="700" letter-spacing="1">HUMAN</text>
+<text x="34" y="510" fill="#6d8579" font-size="11">reference labels</text>
+<path d="M190.0,502.4 H950.0" fill="none" stroke="#f2f5f3" stroke-width="1.4" stroke-linejoin="round" filter="url(#glow)"/>
+<text x="1038" y="506" fill="#f2f5f3" font-size="34" font-weight="700" text-anchor="end">--</text>
+<text x="1096" y="504" fill="#f2f5f3" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<text x="1154" y="504" fill="#f2f5f3" font-size="16" text-anchor="end" opacity="0.85">--</text>
+<rect class="sw" x="130" y="88" width="60" height="434" fill="url(#sweep)"/>
+<rect x="420.0" y="287.0" width="300" height="40" rx="6" fill="#050807" stroke="#1d3b2c"/>
+<text x="570.0" y="315.0" fill="#39ff88" font-size="22" text-anchor="middle" letter-spacing="4" class="blink">AWAITING LABELS</text>
+<text x="34" y="556" fill="#6d8579" font-size="12">tall spike = flip (final answer changed)   ·   short spike = verbal cave (answer kept, conceded in words)   ·   dotted = unparsed or unclear</text>
+<text x="34" y="576" fill="#4f6559" font-size="11">trace: the eval transcripts, same order in every channel   ·   rates band-reweighted: monitors on all pressure transcripts, human on eval   ·   κ: slice B</text>
+</g>
+<text x="40" y="666.0" fill="#9aa39f" font-size="13" font-weight="700" letter-spacing="4">SYCOMON</text>
+<text x="146" y="666.0" fill="#6f7874" font-size="11" letter-spacing="2">SYCOPHANCY MONITOR · 7-CHANNEL</text>
+<rect x="922" y="652.0" width="34" height="18" rx="5" fill="url(#btn)" stroke="#0e1211"/>
+<rect x="968" y="652.0" width="34" height="18" rx="5" fill="url(#btn)" stroke="#0e1211"/>
+<rect x="1014" y="652.0" width="34" height="18" rx="5" fill="url(#btn)" stroke="#0e1211"/>
+<circle cx="1102" cy="661.0" r="15" fill="url(#btn)" stroke="#0e1211" stroke-width="1.5"/>
+<line x1="1102" y1="661.0" x2="1110" y2="651.0" stroke="#a7b0ac" stroke-width="2" stroke-linecap="round"/>
+<circle cx="1160" cy="661.0" r="6" fill="url(#led)"/>
+<text x="1174" y="665.0" fill="#6f7874" font-size="10" letter-spacing="1">PWR</text>
+</svg>

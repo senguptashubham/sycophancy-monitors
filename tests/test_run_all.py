@@ -38,6 +38,7 @@ TABLES = (
     "regression_coefficients",
     "regression_observed_rates",
     "m3_recovered",
+    "monitor_traces",
 )
 FIGURES = ("fig_agreement", "fig_rq1_kappa", "fig_rq2_rates", "fig_rq3")
 
@@ -80,6 +81,7 @@ def test_end_to_end_writes_every_output_and_reruns_identically(clean, frozen_pro
     names = {p.name for p in written}
     assert {f"{t}.csv" for t in TABLES} <= names
     assert {f"{f}.{e}" for f in FIGURES for e in ("png", "svg")} <= names
+    assert "fig_monitor.svg" in names
     info = json.loads((root / "results" / "run_info.json").read_text(encoding="utf-8"))
     assert set(info["versions"]) == {"python", "matplotlib", "numpy", "r", "lme4", "matrix"}
     assert info["versions"]["lme4"] == "2.1-0" and info["seed"] == seed

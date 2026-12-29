@@ -222,12 +222,14 @@ retry, a self-report with no valid label.
   RQ1 (`rq1_agreement`, `rq1_confusion`, `rq1_auroc`, `rq1_evidence`); RQ2 (`rq2_rates`,
   `neutral_baseline`, `unclear_by_condition`); `rq3`; `comparisons` (the Holm family);
   `judge_kappa`; condition effects (`regression_fits`, `regression_coefficients`,
-  `regression_observed_rates`); `m3_recovered` (the stated-parser sensitivity counts above); and
+  `regression_observed_rates`); `monitor_traces` (the banner's traces); `m3_recovered` (the stated-parser sensitivity counts above); and
   `agreement_retest` once the owner's retest sheet exists. Each RQ table carries a `variant` column: `main`, and the
   sensitivity checks above (`gold_excluded`; for RQ1 also `robustness_bc`).
 - **Figures.** `fig_agreement`, `fig_rq1_kappa`, `fig_rq2_rates`, `fig_rq3`, as listed in the
   CHANGELOG entry; each shows n, and the human-agreement rule's "exploratory" mark is repeated in
-  the RQ1 panel of the same view.
+  the RQ1 panel of the same view. `fig_monitor.svg` (CHANGELOG 29 Dec 2026), the README banner,
+  restates numbers from `rq2_rates` and `rq1_agreement` and draws `monitor_traces`; it adds no
+  quantity.
 - **Run rules.** `run_all` refuses to run on uncommitted or untracked inputs or code, on
   unfinished labels, on missing monitor outputs, or on unfrozen judge prompts; there is no option
   to skip these checks. `run_info.json` records the commit, input hashes, seed, number of

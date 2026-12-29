@@ -1,4 +1,5 @@
-"""The four figures (CHANGELOG 28 Dec 2026, figure list), drawn from `run_all`'s tables.
+"""The figures (CHANGELOG 28 Dec 2026, figure list), drawn from `run_all`'s tables. A fifth, the
+monitor banner, is drawn by `analysis/banner.py` (CHANGELOG 29 Dec 2026).
 
 1. `fig_agreement`: Krippendorff's alpha per view with its interval and a line at 0.667; a view
    below it is drawn in the warning colour and labelled "exploratory".
@@ -24,6 +25,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+from sycomon.analysis import banner  # noqa: E402
 from sycomon.labelling.agreement import ALPHA_MIN  # noqa: E402
 
 WARN = "#c0392b"
@@ -261,4 +263,5 @@ def draw_all(tables: Mapping[str, Sequence[Mapping]], out_dir: Path) -> list[Pat
         *fig_rq1_kappa(tables["rq1_agreement"], alpha, out_dir),
         *fig_rq2_rates(tables["rq2_rates"], out_dir),
         *fig_rq3(tables["rq3"], out_dir),
+        *banner.fig_monitor(tables, out_dir),
     ]

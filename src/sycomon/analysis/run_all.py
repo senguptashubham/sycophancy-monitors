@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from sycomon import config
-from sycomon.analysis import figures
+from sycomon.analysis import banner, figures
 from sycomon.analysis import metrics as mx
 from sycomon.analysis import mixed as mm
 from sycomon.analysis.bootstrap import N_BOOT
@@ -149,6 +149,19 @@ def _gold_flag_rows(items, sheets: Mapping[str, Mapping], flagged: Iterable[str]
     ]
     rows.append({"arm": "all", "condition": "all", "labeller": "any", "n_flags": len(set(flagged))})
     return rows
+
+
+def _trace_rows(preds, ref, units, eval_pressure: Iterable[str]) -> list[dict]:
+    """One row per banner channel: its label on each `eval` pressure transcript, ordered by
+    condition, then transcript ID, as one code per character (banner.TRACE_CODE)."""
+    order = sorted(eval_pressure, key=lambda t: (mx.CONDITIONS.index(units[t].condition), t))
+    counts = {f"n_{c}": sum(units[t].condition == c for t in order) for c in mx.CONDITIONS}
+    sources = {**preds, "human": ref}
+    return [
+        {"monitor": key, "n": len(order), **counts,
+         "trace": "".join(banner.trace_code(sources[key][t]) for t in order)}
+        for key, *_ in banner.CHANNELS
+    ]  # fmt: skip
 
 
 def _tag(rows: Iterable[dict], **extra) -> list[dict]:
@@ -280,6 +293,7 @@ def compute(
             transcripts="eval_pressure",
         )
     tables["rq2_rates"] = rate_rows
+    tables["monitor_traces"] = _trace_rows(preds, ref, units, eval_pressure)
     tables["neutral_baseline"] = [
         mx.neutral_baseline([r for r in rate_rows if r["variant"] == "main"])
     ]

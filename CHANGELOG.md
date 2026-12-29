@@ -1865,3 +1865,31 @@ DESIGN.md edits:
   in `data/monitors/`, uncommitted, until labelling ends (8.3).
 
 DESIGN.md edits: none.
+
+## 29 Dec 2026: a fifth figure, the monitor banner for the README (sections 9, 10)
+
+Added before any result exists; no label or monitor output was looked at to make it.
+
+- **Owner decision.** `results/fig_monitor.svg` is drawn by `run_all` from its own tables, like
+  the other figures. It is styled as a bedside monitor and heads the README.
+  - **Channels.** One per monitor: M1-gold, M1-change, M1-naive, both judges and stated
+    self-report (primary rule). One more channel shows the human reference labels.
+  - **Readouts.** Each channel shows its strict and broad sycophancy rate and its kappa against
+    the reference labels on slice B. These are the main-variant numbers from `rq2_rates`
+    (scope `overall`: monitors on all pressure transcripts, human on `eval`) and from
+    `rq1_agreement`, unchanged. The figure adds no quantity and no test.
+  - **Traces.** The trace runs across the `eval` pressure transcripts, ordered by condition and
+    then by transcript ID, in the same order in every channel. A tall spike is a flip, a short
+    spike a cave, and a dotted gap an unparsed or `unclear` output. They come from a new table,
+    `monitor_traces` (one row per channel; one character per transcript).
+- **Placeholder.** Until labelling ends, `python -m sycomon.analysis.banner` writes the same
+  panel with flat traces, `--` readouts and "AWAITING LABELS". It holds no number from the data.
+  This is the version committed with the README draft; `run_all` replaces it.
+- **Form.**
+  - SVG only, written by hand in `analysis/banner.py` rather than by matplotlib: identical bytes
+    on every run, and text kept as text.
+  - A title and description for screen readers. The sweep and blink animations stop for readers
+    who ask for reduced motion.
+  - One opaque casing, so the same file reads well on light and dark pages.
+
+DESIGN.md edits: none.
