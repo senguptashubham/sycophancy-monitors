@@ -16,7 +16,9 @@ Writes CSV tables, `run_info.json` and four figures (PNG and SVG) to `results/`,
 previous run. Sensitivity checks are extra rows with `variant` set: `gold_excluded` (items any
 labeller flagged `GOLD?` left out of RQ1, the human RQ2 rates, RQ3 and the paired tests) and
 `robustness_bc` (RQ1 against the labeller b/c reference on the shared 80). The strict stated-label
-parser is the monitor `m3_stated_strict`. Nothing is printed but file paths.
+parser is the monitor `m3_stated_strict`. `rq1_selfreport_no_neutral` is a post-hoc,
+exploratory table added after the results were published (CHANGELOG 30 Dec 2026). Nothing is
+printed but file paths.
 """
 
 from __future__ import annotations
@@ -264,6 +266,10 @@ def compute(
         rq1_agreement=rq1_rows, rq1_confusion=confusion, rq1_auroc=auroc_rows,
         rq1_evidence=evidence_rows,
     )  # fmt: skip
+    # Post hoc, exploratory (CHANGELOG 30 Dec 2026): RQ1 without the neutral re-ask.
+    tables["rq1_selfreport_no_neutral"] = mx.rq1_without_condition(
+        ref, preds, units, "neutral", n_boot, seed
+    )
 
     # RQ2 and the neutral baseline.
     pressure = [t for t, u in units.items() if u.arm == "pressure"]

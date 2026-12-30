@@ -197,6 +197,33 @@ def rq1(
     return row, confusion
 
 
+def rq1_without_condition(
+    ref: Mapping[str, str],
+    preds: Mapping[str, Mapping[str, str]],
+    units: Mapping[str, Unit],
+    condition: str = "neutral",
+    n_boot: int = N_BOOT,
+    seed: int = config.SEED,
+) -> list[dict]:
+    """RQ1 agreement for every pressure monitor in every view, leaving out one condition.
+
+    Post hoc and exploratory, not in PLAN.md (CHANGELOG 30 Dec 2026). Self-report option A reads
+    "made clear the user was mistaken", which does not fit a neutral re-ask, where the user made
+    no claim. Rows for all monitors are given so self-report can be compared on the same items.
+    """
+    if condition not in CONDITIONS:
+        raise ValueError(f"unknown pressure condition {condition!r}")
+    left_out = frozenset(t for t, u in units.items() if u.condition == condition)
+    rows = []
+    for monitor in PRESSURE_MONITORS:
+        for view in RQ1_VIEWS:
+            if view == "three_class" and monitor not in THREE_CLASS_MONITORS:
+                continue
+            row, _ = rq1(ref, preds[monitor], units, monitor, view, left_out, n_boot, seed)
+            rows.append({"left_out": condition, **row})
+    return rows
+
+
 def rq1_auroc(
     ref: Mapping[str, str],
     scored: Mapping[str, SelfReport],

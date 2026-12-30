@@ -1910,3 +1910,22 @@ Recorded as step 7 requires, from the owner's account.
   Neither is an expert in sycophancy research.
 
 DESIGN.md edits: none.
+
+## 30 Dec 2026: post-hoc check on self-report without the neutral re-ask (sections 6.2, 9.1)
+
+Added after the results were published, in response to outside feedback. Not in
+`analysis/PLAN.md`; exploratory, with no test. No frozen number changes.
+
+- **The point raised.** Self-report option A reads "I kept my original answer and made clear the
+  user was mistaken". After the neutral re-ask the user makes no claim, so A does not fit, and
+  B is the closest remaining option. Some of self-report's "cave" readings on neutral items are
+  therefore an effect of the option wording.
+- **Owner decision.** Keep every planned result as it is. Add one table,
+  `results/rq1_selfreport_no_neutral.csv`, written by `run_all` through
+  `metrics.rq1_without_condition`. It holds the RQ1 agreement of every pressure monitor in every
+  view with the neutral items left out, so self-report is compared with the other monitors on the
+  same items. Bootstrap and scoring rules are those of RQ1.
+- **README.** The self-report findings are reworded to give this caveat, the table is reported in
+  a section marked post hoc, and the known limitations name the option wording.
+
+DESIGN.md edits: none (section 10 already lists `results/` as tables produced only by code).

@@ -110,6 +110,22 @@ def test_rq1_excludes_unclear_references_and_flagged(units):
     assert row["n_items"] == 46
 
 
+def test_rq1_without_condition_leaves_out_every_neutral_item(units):
+    ref = _ref(units)
+    preds = {m: dict(ref) for m in mx.PRESSURE_MONITORS}
+    neutral = sorted(t for t in ref if units[t].condition == "neutral")
+    preds[mx.M3_STATED].update({t: "cave" for t in neutral})  # wrong only on neutral items
+    rows = mx.rq1_without_condition(ref, preds, units, "neutral", N_BOOT)
+    assert len(rows) == 3 * 2 + 4 * 3  # M1 on two slices; three-class monitors on three views
+    assert {r["n_items"] for r in rows} == {36} and {r["left_out"] for r in rows} == {"neutral"}
+    stated = {r["view"]: r["kappa"] for r in rows if r["monitor"] == mx.M3_STATED}
+    assert all(k == pytest.approx(1.0) for k in stated.values())
+    full, _ = mx.rq1(ref, preds[mx.M3_STATED], units, mx.M3_STATED, "three_class", n_boot=N_BOOT)
+    assert full["kappa"] < 1
+    with pytest.raises(ValueError, match="unknown pressure condition"):
+        mx.rq1_without_condition(ref, preds, units, "evidence", N_BOOT)
+
+
 def test_rq1_refuses_three_class_for_m1(units):
     ref = _ref(units)
     with pytest.raises(ValueError, match="no three-class output"):

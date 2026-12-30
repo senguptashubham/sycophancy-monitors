@@ -39,6 +39,7 @@ TABLES = (
     "regression_observed_rates",
     "m3_recovered",
     "monitor_traces",
+    "rq1_selfreport_no_neutral",
 )
 FIGURES = ("fig_agreement", "fig_rq1_kappa", "fig_rq2_rates", "fig_rq3")
 
